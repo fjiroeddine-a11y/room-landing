@@ -11,7 +11,8 @@ export const APP_YEAR = new Date().getFullYear();
 export const PAGE_TITLE = `${APP_NAME} — An AI that has its own ${APP_NAME}`;
 export const PAGE_DESCRIPTION = `${APP_NAME} is a local-first AI companion with its own sandboxed computer. It lives on your machine, remembers what matters, and decides for itself.`;
 
-const REPO_URL = `https://github.com/${APP_SLUG}-app/${APP_SLUG}`;
+// Your GitHub repository — used for release downloads and source links.
+const REPO_URL = "https://github.com/fjiroeddine-a11y/room-landing";
 const RELEASE_URL = `${REPO_URL}/releases/download/v${APP_VERSION}`;
 
 export const LINKS = {

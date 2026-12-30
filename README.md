@@ -25,15 +25,13 @@ Everything else follows from it: the wordmark, headlines, page title and descrip
 
 The only optional extra touchpoint is the static `<title>` in `index.html` (a pre-hydration fallback that is replaced at runtime) and `public/favicon.svg` / the `LogoMark` component, which carry the logo mark rather than the name.
 
-## Things to replace before shipping
+## Repo, hosting, and releases
 
-`src/config.ts` derives placeholder URLs from the app slug and version:
-
-- `LINKS.deb` and `LINKS.appImage` — GitHub release asset URLs
-- `LINKS.source` and `LINKS.releases` — the GitHub repository
-- `LINKS.install` — the one-line install command (`get.<slug>.app`)
-
-Update those URLs, `APP_VERSION`, and the file sizes/architecture in `DOWNLOADS` to match your real release.
+- `REPO_URL` in `src/config.ts` points at the project's GitHub repository (`github.com/fjiroeddine-a11y/room-landing`). Source links, release links, and download asset URLs are derived from it.
+- Pushing to `main` deploys the site to GitHub Pages via `.github/workflows/deploy.yml`. `vite.config.ts` uses `base: "./"` so assets resolve under the project URL.
+- The download cards expect release assets named `room_<version>_amd64.deb` and `room_<version>_amd64.AppImage` under the tag `v<version>`. Upload them to a GitHub Release to make the buttons work, or edit `LINKS` to match your filenames.
+- `LINKS.install` (`get.room.app/install.sh`) is still a placeholder domain for the one-line install script.
+- If you rename the app via `APP_NAME` and also rename the repository, update `REPO_URL` to match.
 
 ## Structure
 
