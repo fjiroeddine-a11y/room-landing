@@ -28,7 +28,17 @@ The only optional extra touchpoint is the static `<title>` in `index.html` (a pr
 ## Repo, hosting, and releases
 
 - `REPO_URL` in `src/config.ts` points at the project's GitHub repository (`github.com/fjiroeddine-a11y/room-landing`). Source links, release links, and download asset URLs are derived from it.
-- Pushing to `main` deploys the site to GitHub Pages via `.github/workflows/deploy.yml`. `vite.config.ts` uses `base: "./"` so assets resolve under the project URL.
+- The site is hosted on GitHub Pages from the `gh-pages` branch (`https://fjiroeddine-a11y.github.io/room-landing/`). `vite.config.ts` uses `base: "./"` so assets resolve under the project URL.
+- To publish an update after changing the site:
+
+```bash
+npm run build
+rm -rf /tmp/room-gh-pages && mkdir -p /tmp/room-gh-pages && cp -r dist/. /tmp/room-gh-pages/
+touch /tmp/room-gh-pages/.nojekyll
+cd /tmp/room-gh-pages && git init -q -b gh-pages && git add -A \
+  && git -c user.name="fjiroeddine-a11y" -c user.email="fjiroeddine@gmail.com" commit -q -m "Deploy site" \
+  && git push -q --force https://github.com/fjiroeddine-a11y/room-landing.git gh-pages
+```
 - The download cards expect release assets named `room_<version>_amd64.deb` and `room_<version>_amd64.AppImage` under the tag `v<version>`. Upload them to a GitHub Release to make the buttons work, or edit `LINKS` to match your filenames.
 - `LINKS.install` (`get.room.app/install.sh`) is still a placeholder domain for the one-line install script.
 - If you rename the app via `APP_NAME` and also rename the repository, update `REPO_URL` to match.
