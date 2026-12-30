@@ -1,0 +1,102 @@
+@keyframes bubbleIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes blink {
+  0%,
+  62% {
+    opacity: 1;
+  }
+  63%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes softPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 4px rgba(230, 181, 140, 0.1);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(230, 181, 140, 0);
+  }
+}
+
+@keyframes wave {
+  from {
+    transform: scaleY(0.45);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes statPop {
+  0% {
+    color: var(--accent);
+    transform: translateY(-3px);
+  }
+  100% {
+    color: var(--text);
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .hero-eyebrow,
+  .hero-title,
+  .hero-sub,
+  .hero-actions,
+  .hero-meta,
+  .hero-stage {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
+
+  .eyebrow-dot,
+  .t-cursor,
+  .mini-cursor,
+  .live-dot,
+  .pulse-dot {
+    animation: none !important;
+  }
+
+  .now-wave span {
+    animation: none !important;
+    transform: none !important;
+  }
+}

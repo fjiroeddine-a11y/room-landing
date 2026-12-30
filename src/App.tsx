@@ -1,0 +1,35 @@
+import { useEffect } from "react";
+import { PAGE_DESCRIPTION, PAGE_TITLE } from "./config";
+import Download from "./components/Download";
+import Features from "./components/Features";
+import Hero from "./components/Hero";
+import HowItWorks from "./components/HowItWorks";
+import Privacy from "./components/Privacy";
+import SiteFooter from "./components/SiteFooter";
+import SiteHeader from "./components/SiteHeader";
+
+export default function App() {
+  useEffect(() => {
+    document.title = PAGE_TITLE;
+    document
+      .querySelector('meta[name="description"]')
+      ?.setAttribute("content", PAGE_DESCRIPTION);
+  }, []);
+
+  return (
+    <>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      <SiteHeader />
+      <main id="main">
+        <Hero />
+        <Features />
+        <HowItWorks />
+        <Privacy />
+        <Download />
+      </main>
+      <SiteFooter />
+    </>
+  );
+}

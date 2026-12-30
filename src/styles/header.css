@@ -1,0 +1,213 @@
+/* ─────────────────────────────────────────────────────────────
+   Header / navigation
+   ───────────────────────────────────────────────────────────── */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  height: var(--nav-height);
+  border-bottom: 1px solid transparent;
+  transition:
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    backdrop-filter 0.35s ease;
+}
+
+.site-header.is-scrolled {
+  background: rgba(13, 13, 15, 0.72);
+  border-bottom-color: var(--border-soft);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+}
+
+.nav-inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 100%;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 9px;
+  color: var(--text-strong);
+  font-size: 17px;
+  font-weight: 590;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.brand svg {
+  transition: transform 0.4s var(--ease-out);
+}
+
+.brand:hover svg {
+  transform: rotate(-5deg) scale(1.04);
+}
+
+.brand-name {
+  padding-bottom: 1px;
+}
+
+.nav-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  transform: translate(-50%, -50%);
+}
+
+.nav-link {
+  padding: 7px 13px;
+  border-radius: 999px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.008em;
+  white-space: nowrap;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.nav-link:hover {
+  color: var(--text);
+}
+
+.nav-link.is-active {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.nav-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 14px 0 12px;
+  border-radius: 999px;
+  background: var(--text);
+  color: #111113;
+  font-size: 12.5px;
+  font-weight: 590;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 6px 16px -8px rgba(0, 0, 0, 0.6);
+  transition:
+    transform 0.25s var(--ease-out),
+    background-color 0.2s ease;
+}
+
+.nav-cta:hover {
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+
+.nav-cta:active {
+  transform: translateY(0);
+}
+
+.nav-cta svg {
+  transition: transform 0.25s var(--ease-out);
+}
+
+.nav-cta:hover svg {
+  transform: translateY(1.5px);
+}
+
+.nav-menu-button {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.nav-menu-button:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: var(--border-strong);
+}
+
+.mobile-menu {
+  display: none;
+}
+
+@media (max-width: 879px) {
+  .nav-center {
+    display: none;
+  }
+
+  .nav-menu-button {
+    display: inline-flex;
+  }
+
+  .mobile-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: #131316;
+    box-shadow:
+      0 24px 60px -12px rgba(0, 0, 0, 0.8),
+      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    animation: menuIn 0.24s var(--ease-out) both;
+  }
+
+  .mobile-link {
+    display: flex;
+    align-items: center;
+    padding: 12px 14px;
+    border-radius: 11px;
+    color: var(--text-2);
+    font-size: 14px;
+    font-weight: 500;
+    transition:
+      color 0.2s ease,
+      background-color 0.2s ease;
+  }
+
+  .mobile-link:hover,
+  .mobile-link.is-active {
+    background: rgba(255, 255, 255, 0.055);
+    color: var(--text);
+  }
+}
+
+@keyframes menuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

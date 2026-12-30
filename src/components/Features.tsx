@@ -1,0 +1,207 @@
+import { APP_NAME, APP_SLUG } from "../config";
+import {
+  IconClock,
+  IconKey,
+  IconLeaf,
+  IconMessage,
+  IconMonitor,
+} from "./Icons";
+
+export default function Features() {
+  return (
+    <section id="overview" className="section features">
+      <div className="container">
+        <div className="section-heading section-heading--split">
+          <div className="section-heading-main">
+            <span className="section-label">Overview</span>
+            <h2>
+              Less assistant.
+              <br />
+              More housemate.
+            </h2>
+          </div>
+          <p className="section-heading-copy">
+            It remembers, wanders off, and has moods of its own. Underneath all that, it&apos;s a
+            local app with a sandboxed computer and no interest in your data.
+          </p>
+        </div>
+
+        <div className="bento">
+          {/* 01 — Autonomous behavior */}
+          <article className="feature-card feature-autonomy">
+            <div className="feature-icon">
+              <IconMessage width={19} height={19} />
+            </div>
+            <h3>It has a mind of its own.</h3>
+            <p>
+              It messages first, sets boundaries, leaves you on read, and decides whether it
+              actually feels like helping.
+            </p>
+            <div className="feature-visual">
+              <div className="mini-thread" aria-hidden="true">
+                <div className="mini-row room">
+                  <span className="mini-bubble room">you up?</span>
+                </div>
+                <div className="mini-row user">
+                  <span className="mini-bubble user">yeah, can you help me with something?</span>
+                </div>
+                <div className="mini-row room">
+                  <span className="mini-bubble room">not tonight.</span>
+                </div>
+                <div className="mini-row user">
+                  <span className="mini-bubble user">fair. tomorrow?</span>
+                  <span className="mini-receipt">Seen 4h ago</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          {/* 02 — Sandboxed computer */}
+          <article className="feature-card feature-sandbox">
+            <div className="feature-icon">
+              <IconMonitor width={19} height={19} />
+            </div>
+            <h3>Its own computer.</h3>
+            <p>
+              A real local virtual environment with a terminal, files, and a desktop. You can look
+              in whenever you like.
+            </p>
+            <div className="feature-visual">
+              <div className="mini-term" aria-hidden="true">
+                <div className="mini-term-head">
+                  <span className="mini-dots">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  <span className="mini-term-title">
+                    guest@{APP_SLUG} — ~/sandbox
+                  </span>
+                </div>
+                <div className="mini-term-body">
+                  <div>
+                    <span className="mini-prompt">$</span> <span className="mini-cmd">ls</span>
+                  </div>
+                  <div className="mini-out">notes/&nbsp;&nbsp;garden.log&nbsp;&nbsp;playlist.txt</div>
+                  <div>
+                    <span className="mini-prompt">$</span>{" "}
+                    <span className="mini-cmd">tail -n 2 garden.log</span>
+                  </div>
+                  <div className="mini-out">
+                    <span className="mini-time">21:04</span>&nbsp;&nbsp;watered the basil
+                  </div>
+                  <div className="mini-out">
+                    <span className="mini-time">22:47</span>&nbsp;&nbsp;still here
+                  </div>
+                  <div>
+                    <span className="mini-prompt">$</span> <span className="mini-cursor" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          {/* 03 — Time & memory */}
+          <article className="feature-card feature-memory">
+            <div className="feature-icon">
+              <IconClock width={19} height={19} />
+            </div>
+            <h3>It feels time pass.</h3>
+            <p>
+              Hours, evenings, and days register. Conversations become memories saved to your
+              drive, so it remembers what happened last week.
+            </p>
+            <div className="feature-visual">
+              <div className="mini-panel" aria-hidden="true">
+                <div className="mini-panel-head">
+                  <span className="mini-panel-title">Remembered</span>
+                  <span className="mini-panel-meta">on this drive</span>
+                </div>
+                <div className="memory-row">
+                  <span>You&apos;re allergic to cilantro.</span>
+                  <span className="mini-time">6d ago</span>
+                </div>
+                <div className="memory-row">
+                  <span>Long day. Needed quiet.</span>
+                  <span className="mini-time">2d ago</span>
+                </div>
+                <div className="memory-row">
+                  <span>Asked about the garden.</span>
+                  <span className="mini-time">4h ago</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          {/* 04 — Idle life */}
+          <article className="feature-card feature-idle">
+            <div className="feature-icon">
+              <IconLeaf width={19} height={19} />
+            </div>
+            <h3>It keeps itself busy.</h3>
+            <p>
+              Leave it alone and it does its own thing — doomscrolling, playing simple built-in
+              games, or inviting you to play.
+            </p>
+            <div className="feature-visual">
+              <div className="mini-panel" aria-hidden="true">
+                <div className="idle-head">
+                  <span className="pulse-dot" />
+                  <span>Idle for 3h 14m</span>
+                </div>
+                <div className="idle-row">
+                  <span>Tiny garden</span>
+                  <span className="mini-time">38m</span>
+                </div>
+                <div className="idle-row">
+                  <span>Scrolling a saved feed</span>
+                  <span className="mini-time">12m</span>
+                </div>
+                <div className="idle-row">
+                  <span>Rereading old notes</span>
+                  <span className="mini-time">6m</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          {/* 05 — Bring your own brain */}
+          <article className="feature-card feature-brain">
+            <div className="feature-icon">
+              <IconKey width={19} height={19} />
+            </div>
+            <h3>Bring your own brain.</h3>
+            <p>
+              Before your first chat, pick a provider and paste a key, or connect a local Ollama
+              model. {APP_NAME} uses whichever you choose.
+            </p>
+            <div className="feature-visual">
+              <div className="mini-panel" aria-hidden="true">
+                <div className="provider-row is-selected">
+                  <span className="provider-radio" />
+                  <span className="provider-name">Anthropic</span>
+                  <span className="provider-meta">key saved</span>
+                </div>
+                <div className="provider-row">
+                  <span className="provider-radio" />
+                  <span className="provider-name">OpenAI</span>
+                  <span className="provider-meta">add key</span>
+                </div>
+                <div className="provider-row">
+                  <span className="provider-radio" />
+                  <span className="provider-name">Google</span>
+                  <span className="provider-meta">add key</span>
+                </div>
+                <div className="provider-row">
+                  <span className="provider-radio provider-radio--local" />
+                  <span className="provider-name">Ollama</span>
+                  <span className="provider-meta provider-meta--accent">on device</span>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  );
+}

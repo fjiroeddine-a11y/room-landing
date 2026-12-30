@@ -1,0 +1,43 @@
+import { APP_NAME } from "../config";
+
+const STEPS = [
+  {
+    title: "Install locally",
+    copy: "Grab the .deb for Pop!_OS or Ubuntu, or the AppImage for any other Linux distro. Launch it like any other app.",
+  },
+  {
+    title: "Connect a provider or Ollama",
+    copy: "Paste a key for the provider you prefer, or pick a local Ollama model. Either way, it stays on your machine.",
+  },
+  {
+    title: `Step into its ${APP_NAME} and see if it replies`,
+    copy: "Open the door and say hello. It might answer right away. It might leave you on read. That's rather the point.",
+  },
+];
+
+export default function HowItWorks() {
+  return (
+    <section id="how-it-works" className="section how">
+      <div className="container">
+        <div className="section-heading section-heading--center">
+          <span className="section-label">How it works</span>
+          <h2>From download to first hello.</h2>
+          <p>Three small steps. No account, no onboarding maze.</p>
+        </div>
+
+        <ol className="steps">
+          {STEPS.map((step, index) => (
+            <li className="step" key={step.title}>
+              <div className="step-rule" aria-hidden="true">
+                <span className="step-number">{String(index + 1).padStart(2, "0")}</span>
+                <span className="step-line" />
+              </div>
+              <h3>{step.title}</h3>
+              <p>{step.copy}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
