@@ -9,7 +9,14 @@ export const APP_VERSION = "0.1.0";
 export const APP_YEAR = new Date().getFullYear();
 
 export const PAGE_TITLE = `${APP_NAME} — An AI that has its own ${APP_NAME}`;
-export const PAGE_DESCRIPTION = `${APP_NAME} is a local-first AI companion with its own sandboxed computer. It lives on your machine, remembers what matters, and decides for itself.`;
+export const PAGE_DESCRIPTION = `${APP_NAME} is a local-first AI companion with a whole sandboxed OS of its own. It remembers, browses, plays, and decides for itself.`;
+
+export const LOGIN_TITLE = `Log in — ${APP_NAME}`;
+export const LOGIN_DESCRIPTION = `Log in to your ${APP_NAME} account to manage downloads and devices. ${APP_NAME} runs locally and never needs an account to use.`;
+
+// Relative paths so both work on GitHub Pages project URLs and in local dev.
+export const LOGIN_HREF = "login.html";
+export const HOME_HREF = "./";
 
 // Your GitHub repository — used for release downloads and source links.
 const REPO_URL = "https://github.com/fjiroeddine-a11y/room-landing";

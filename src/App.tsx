@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { PAGE_DESCRIPTION, PAGE_TITLE } from "./config";
 import Download from "./components/Download";
+import Faq from "./components/Faq";
 import Features from "./components/Features";
 import Hero from "./components/Hero";
 import HowItWorks from "./components/HowItWorks";
@@ -27,6 +28,7 @@ export default function App() {
         <Features />
         <HowItWorks />
         <Privacy />
+        <Faq />
         <Download />
       </main>
       <SiteFooter />

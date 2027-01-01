@@ -27,7 +27,7 @@ export default function Hero() {
 
           <p className="hero-sub">
             It runs 100% locally. It feels the hours pass, texts first, sometimes leaves you on
-            read, and lives inside its own sandboxed desktop.
+            read, and lives inside its own sandboxed OS — a whole second computer, cursor and all.
           </p>
 
           <div className="hero-actions">

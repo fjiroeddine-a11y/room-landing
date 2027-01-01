@@ -89,10 +89,32 @@
 
   .eyebrow-dot,
   .t-cursor,
-  .mini-cursor,
   .live-dot,
   .pulse-dot {
     animation: none !important;
+  }
+
+  .mini-os-cursor,
+  .desk-cursor {
+    animation: none !important;
+  }
+
+  .desk-cursor {
+    top: 44%;
+    left: 72%;
+  }
+
+  .mini-os-cursor {
+    top: 34%;
+    left: 58%;
+  }
+
+  .desk-cursor svg {
+    animation: none !important;
+  }
+
+  .cursor-ripple {
+    display: none;
   }
 
   .now-wave span {

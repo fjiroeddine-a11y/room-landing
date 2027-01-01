@@ -23,7 +23,16 @@ export const APP_NAME = "room";
 
 Everything else follows from it: the wordmark, headlines, page title and description, nav, preview window, terminal prompts (`guest@<slug>`), download filenames, install command, and footer. `APP_SLUG` is derived by lowercasing and stripping non-alphanumeric characters.
 
-The only optional extra touchpoint is the static `<title>` in `index.html` (a pre-hydration fallback that is replaced at runtime) and `public/favicon.svg` / the `LogoMark` component, which carry the logo mark rather than the name.
+The only optional extra touchpoints are the static `<title>` and description in `index.html` and `login.html` (pre-hydration fallbacks that are replaced at runtime), and `public/favicon.svg` / the `LogoMark` component, which carry the logo mark rather than the name.
+
+## Pages
+
+The Vite build has two HTML entries (see `rollupOptions.input` in `vite.config.ts`):
+
+- `index.html` → the landing page (`src/main.tsx`, `src/App.tsx`)
+- `login.html` → the optional account page (`src/login.tsx`, `src/components/Login.tsx`)
+
+The login page is a front-end preview: there is no auth server. It validates fields, stores the "signed-in" state in `localStorage` under `room:account`, and says so plainly in the UI. Wire `handleSubmit` in `Login.tsx` to a real endpoint when one exists. `LOGIN_HREF` and `HOME_HREF` in `src/config.ts` are relative so links work in dev and under the GitHub Pages project path.
 
 ## Repo, hosting, and releases
 
@@ -47,21 +56,25 @@ cd /tmp/room-gh-pages && git init -q -b gh-pages && git add -A \
 
 ```
 src/
-  config.ts               single source of truth (app name, version, links, nav)
-  App.tsx                 page composition + document title/description
-  main.tsx                entry point, font + stylesheet imports
+  config.ts               single source of truth (app name, version, links, nav, page copy)
+  App.tsx                 landing page composition + document title/description
+  main.tsx                landing entry point, font + stylesheet imports
+  login.tsx               login page entry point
   components/
-    SiteHeader.tsx        sticky header, scroll-spy nav, mobile menu
+    SiteHeader.tsx        sticky header, scroll-spy nav, "Log in", mobile menu
     Hero.tsx              headline + primary download CTA
-    AppPreview.tsx        interactive app mockup (chat, terminal, game, activity)
+    AppPreview.tsx        interactive app mockup (browser, terminal, game, activity, live cursor)
     Features.tsx          5-card bento grid
     HowItWorks.tsx        3-step setup
     Privacy.tsx           local-first privacy strip
+    Faq.tsx               expandable questions (cloud, OS size, accounts, requirements)
     Download.tsx          .deb / .AppImage cards + copyable install command
+    Login.tsx             login / create-account preview form, signed-in state
     SiteFooter.tsx        footer
     Icons.tsx             inline SVG icons and logo mark
-  styles/                 tokens/base, header, hero, preview, features, sections,
-                          motion, responsive
+  styles/                 tokens/base, header, hero, preview, preview-tabs, features,
+                          sections, motion, responsive, login
+login.html                second HTML entry for the login page
 public/favicon.svg        favicon matching the logo mark
 ```
 
@@ -70,4 +83,4 @@ public/favicon.svg        favicon matching the logo mark
 - Palette lives in CSS custom properties at the top of `src/styles/base.css`.
 - Fully responsive from 320px up, with stacked preview panes on small screens.
 - Respects `prefers-reduced-motion`.
-- The hero preview is interactive: tabs work with mouse and arrow/Home/End keys, the composer accepts a message (it shows "Delivered" then "Seen just now"), and the Tiny garden game grows as you water it.
+- The hero preview is interactive: Browser, Terminal, Game, and Activity tabs work with mouse and arrow/Home/End keys, a live cursor roams its OS desktop, the composer accepts a message (it shows "Delivered" then "Seen just now"), and the Tiny garden game grows as you water it. All OS and sandbox visuals are illustrative mockups.

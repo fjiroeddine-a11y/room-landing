@@ -243,6 +243,25 @@ export function IconEyeOff(props: IconProps) {
   );
 }
 
+export function IconEye(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M3.5 12s3.15-6.4 8.5-6.4S20.5 12 20.5 12s-3.15 6.4-8.5 6.4S3.5 12 3.5 12Z" />
+      <circle cx="12" cy="12" r="2.9" />
+    </Svg>
+  );
+}
+
+export function IconGlobe(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="12" r="8.25" />
+      <path d="M3.9 12h16.2" />
+      <path d="M12 3.75c2.15 2.3 3.25 5.05 3.25 8.25S14.15 17.95 12 20.25C9.85 17.95 8.75 15.2 8.75 12S9.85 6.05 12 3.75Z" />
+    </Svg>
+  );
+}
+
 export function IconPackage(props: IconProps) {
   return (
     <Svg {...props}>

@@ -22,7 +22,7 @@ export default function HowItWorks() {
         <div className="section-heading section-heading--center">
           <span className="section-label">How it works</span>
           <h2>From download to first hello.</h2>
-          <p>Three small steps. No account, no onboarding maze.</p>
+          <p>Three small steps. No account needed, no onboarding maze.</p>
         </div>
 
         <ol className="steps">

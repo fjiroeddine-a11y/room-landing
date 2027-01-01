@@ -8,7 +8,7 @@ const PRIVACY_ITEMS = [
   },
   {
     title: "Sandboxed execution",
-    copy: "Its computer is fenced off from your real files and OS. What happens in the sandbox stays there.",
+    copy: "Its own OS is fenced off from your real files and desktop. 4 GB of RAM when your machine has room; a 1 GB compressed OS when it doesn't.",
     Icon: IconShield,
   },
   {
@@ -33,8 +33,8 @@ export default function Privacy() {
             <h2>Yours, and only yours.</h2>
           </div>
           <p className="section-heading-copy">
-            No accounts, no analytics, no copy of your conversations in the cloud. The only
-            network traffic is to the model provider you choose.
+            No account needed to run it, no analytics, no copy of your conversations in the cloud.
+            The only network traffic is to the model provider you choose.
           </p>
         </div>
 

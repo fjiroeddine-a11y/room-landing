@@ -84,7 +84,6 @@ export default function Download() {
             <a
               className="download-card download-card--primary"
               href={LINKS.deb}
-              aria-label={`Download ${APP_NAME} v${APP_VERSION} for Pop!_OS and Ubuntu as a .deb package`}
             >
               <div className="download-card-top">
                 <span className="download-icon">
@@ -116,7 +115,6 @@ export default function Download() {
             <a
               className="download-card"
               href={LINKS.appImage}
-              aria-label={`Download ${APP_NAME} v${APP_VERSION} for any Linux distro as an AppImage`}
             >
               <div className="download-card-top">
                 <span className="download-icon">
@@ -184,6 +182,14 @@ export default function Download() {
               </button>
             </div>
           </div>
+
+          <p className="download-specs">
+            <span>x86_64 Linux</span>
+            <span aria-hidden="true">·</span>
+            <span>8 GB RAM recommended</span>
+            <span aria-hidden="true">·</span>
+            <span>its OS uses 4 GB, or 1 GB compressed</span>
+          </p>
 
           <p className="download-source">
             Prefer to build it yourself?{" "}

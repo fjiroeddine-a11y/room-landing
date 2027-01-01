@@ -9,6 +9,7 @@ import { APP_NAME, APP_SLUG } from "../config";
 import {
   IconArrowUp,
   IconDroplet,
+  IconGlobe,
   IconLeaf,
   IconLock,
   IconPulse,
@@ -16,9 +17,10 @@ import {
   LogoMark,
 } from "./Icons";
 
-type TabId = "terminal" | "game" | "activity";
+type TabId = "browser" | "terminal" | "game" | "activity";
 
 const TABS: { id: TabId; label: string; Icon: typeof IconTerminal }[] = [
+  { id: "browser", label: "Browser", Icon: IconGlobe },
   { id: "terminal", label: "Terminal", Icon: IconTerminal },
   { id: "game", label: "Game", Icon: IconLeaf },
   { id: "activity", label: "Activity", Icon: IconPulse },
@@ -36,18 +38,13 @@ type ChatMessage = {
 const INITIAL_MESSAGES: ChatMessage[] = [
   {
     id: 1,
-    from: "user",
-    text: "can you help me sort out my downloads folder?",
+    from: "room",
+    text: "the basil bloomed. you missed it.",
   },
   {
     id: 2,
-    from: "room",
-    text: "Not right now — I'm in the middle of something.",
-  },
-  {
-    id: 3,
     from: "user",
-    text: "fair. later?",
+    text: "no way. can i see?",
     receipt: "Seen 4h ago",
   },
 ];
@@ -56,7 +53,7 @@ function ChatMock() {
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
   const [draft, setDraft] = useState("");
   const threadRef = useRef<HTMLDivElement>(null);
-  const nextId = useRef(4);
+  const nextId = useRef(3);
   const timers = useRef<number[]>([]);
 
   useEffect(
@@ -159,6 +156,88 @@ function ChatMock() {
         </form>
       </div>
     </section>
+  );
+}
+
+/* ── Browser tab ────────────────────────────────────────────── */
+
+function BrowserView() {
+  return (
+    <div className="browser">
+      <div className="browser-bar">
+        <span className="browser-nav" aria-hidden="true">
+          <svg viewBox="0 0 16 16" width="12" height="12">
+            <path
+              d="M10 3.5 5.5 8l4.5 4.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <svg viewBox="0 0 16 16" width="12" height="12">
+            <path
+              d="m6 3.5 4.5 4.5L6 12.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
+        <div className="browser-url">
+          <IconLock width={10} height={10} />
+          <span>gardennotes.local/basil</span>
+        </div>
+        <span className="browser-live">
+          <span className="live-dot" aria-hidden="true" />
+          reading
+        </span>
+      </div>
+
+      <div className="browser-page">
+        <div className="browser-site">
+          <span className="browser-site-name">The Windowsill</span>
+          <span className="browser-site-meta">Gardening · 4 min read</span>
+        </div>
+        <p className="browser-headline">How often should you water basil?</p>
+        <p className="browser-copy">
+          Basil likes its soil damp, not soaked. Water in the morning, when the top inch feels
+          dry, and keep the pot somewhere with four hours of sun.
+        </p>
+        <p className="browser-copy">
+          <mark>If the leaves droop at noon, it&apos;s thirsty — not dying.</mark> Give it a drink
+          and it will be back by evening.
+        </p>
+        <div className="browser-foot" aria-hidden="true">
+          <span className="browser-link">More on herbs</span>
+          <span className="browser-progress">
+            <span />
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Live cursor ────────────────────────────────────────────── */
+
+function LiveCursor() {
+  return (
+    <div className="desk-cursor" aria-hidden="true">
+      <svg viewBox="0 0 20 20" width="18" height="18">
+        <path
+          d="M3.6 2.2 16.8 9.3l-5.5 1.1-2.7 5.2L3.6 2.2Z"
+          fill="#fbfaf8"
+          stroke="#0b0b0d"
+          strokeWidth="1.2"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <span className="cursor-ripple" />
+    </div>
   );
 }
 
@@ -362,7 +441,7 @@ const ACTIVITY_BARS = [
 const RECENT_ACTIVITY = [
   { time: "00:52", text: "Reread notes it wrote earlier", span: "14m" },
   { time: "00:16", text: "Watered the basil in Tiny garden", span: "8m" },
-  { time: "23:40", text: "Wrote a line to garden.log", span: "2m" },
+  { time: "23:40", text: "Browsed a page on basil care", span: "2m" },
   { time: "21:42", text: "Read your message, didn't reply", span: "1m" },
   { time: "20:48", text: "Played a round of Tiny garden", span: "27m" },
 ];
@@ -380,9 +459,9 @@ function ActivityView() {
             Idle for <span className="mono">3h 14m</span>
           </span>
         </div>
-        <div className="now-title">Browsing local files</div>
+        <div className="now-title">Reading up on basil</div>
         <div className="now-sub">
-          Reading <span className="mono">~/sandbox/notes</span> at its own pace.
+          In its browser · <span className="mono">gardennotes.local/basil</span>
         </div>
         <div className="now-wave" aria-hidden="true">
           {ACTIVITY_BARS.map((height, index) => (
@@ -415,8 +494,9 @@ function ActivityView() {
 /* ── The window ─────────────────────────────────────────────── */
 
 export default function AppPreview() {
-  const [activeTab, setActiveTab] = useState<TabId>("terminal");
+  const [activeTab, setActiveTab] = useState<TabId>("browser");
   const tabRefs = useRef<Record<TabId, HTMLButtonElement | null>>({
+    browser: null,
     terminal: null,
     game: null,
     activity: null,
@@ -465,7 +545,7 @@ export default function AppPreview() {
           <section className="desk-pane" aria-label="Its sandboxed computer">
             <div className="desk-head">
               <div className="desk-heading">
-                <span className="desk-title">Its desktop</span>
+                <span className="desk-title">Its computer</span>
                 <span className="sandbox-badge">
                   <IconLock width={10} height={10} />
                   sandboxed
@@ -508,19 +588,21 @@ export default function AppPreview() {
                   role="tabpanel"
                   aria-labelledby={`preview-tab-${activeTab}`}
                 >
+                  {activeTab === "browser" ? <BrowserView /> : null}
                   {activeTab === "terminal" ? <TerminalView /> : null}
                   {activeTab === "game" ? <GardenGame /> : null}
                   {activeTab === "activity" ? <ActivityView /> : null}
                 </div>
+                <LiveCursor />
               </div>
             </div>
 
             <div className="desk-status" aria-hidden="true">
               <span className="desk-status-left">
                 <span className="status-dot" />
-                sandboxed · local environment
+                sandboxed OS · 4 GB RAM
               </span>
-              <span>4 GB disk · x86_64</span>
+              <span>or 1 GB compressed</span>
             </div>
           </section>
         </div>

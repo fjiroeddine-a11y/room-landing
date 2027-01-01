@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { APP_NAME, NAV_ITEMS } from "../config";
+import { APP_NAME, LOGIN_HREF, NAV_ITEMS } from "../config";
 import { IconArrowDown, IconClose, IconMenu, LogoMark } from "./Icons";
 
 export default function SiteHeader() {
@@ -79,6 +79,9 @@ export default function SiteHeader() {
         </nav>
 
         <div className="nav-actions">
+          <a className="nav-login" href={LOGIN_HREF}>
+            Log in
+          </a>
           <a className="nav-cta" href="#download">
             <IconArrowDown width={14} height={14} />
             <span>Download</span>
@@ -107,6 +110,9 @@ export default function SiteHeader() {
                 {item.label}
               </a>
             ))}
+            <a className="mobile-link mobile-link--login" href={LOGIN_HREF} onClick={closeMenu}>
+              Log in
+            </a>
           </nav>
         ) : null}
       </div>

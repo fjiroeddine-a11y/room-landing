@@ -3,6 +3,7 @@ import {
   IconClock,
   IconKey,
   IconLeaf,
+  IconLock,
   IconMessage,
   IconMonitor,
 } from "./Icons";
@@ -22,7 +23,7 @@ export default function Features() {
           </div>
           <p className="section-heading-copy">
             It remembers, wanders off, and has moods of its own. Underneath all that, it&apos;s a
-            local app with a sandboxed computer and no interest in your data.
+            local app with a whole sandboxed OS and no interest in your data.
           </p>
         </div>
 
@@ -46,10 +47,10 @@ export default function Features() {
                   <span className="mini-bubble user">yeah, can you help me with something?</span>
                 </div>
                 <div className="mini-row room">
-                  <span className="mini-bubble room">not tonight.</span>
+                  <span className="mini-bubble room">after this chapter.</span>
                 </div>
                 <div className="mini-row user">
-                  <span className="mini-bubble user">fair. tomorrow?</span>
+                  <span className="mini-bubble user">fair.</span>
                   <span className="mini-receipt">Seen 4h ago</span>
                 </div>
               </div>
@@ -63,40 +64,54 @@ export default function Features() {
             </div>
             <h3>Its own computer.</h3>
             <p>
-              A real local virtual environment with a terminal, files, and a desktop. You can look
-              in whenever you like.
+              Not a toy shell — a full sandboxed OS with a desktop, a browser, and a cursor you can
+              watch move. It takes 4 GB of RAM when you have room, or a compressed 1 GB machine
+              when you don&apos;t.
             </p>
             <div className="feature-visual">
-              <div className="mini-term" aria-hidden="true">
-                <div className="mini-term-head">
+              <div className="mini-os" aria-hidden="true">
+                <div className="mini-os-bar">
                   <span className="mini-dots">
                     <i />
                     <i />
                     <i />
                   </span>
-                  <span className="mini-term-title">
-                    guest@{APP_SLUG} — ~/sandbox
-                  </span>
+                  <span className="mini-os-title">guest@{APP_SLUG} — desktop</span>
+                  <span className="mini-os-ram">4 GB</span>
                 </div>
-                <div className="mini-term-body">
-                  <div>
-                    <span className="mini-prompt">$</span> <span className="mini-cmd">ls</span>
+                <div className="mini-os-body">
+                  <div className="mini-browser">
+                    <div className="mini-browser-bar">
+                      <IconLock width={9} height={9} />
+                      <span>gardennotes.local/basil</span>
+                    </div>
+                    <div className="mini-page">
+                      <span className="mini-page-kicker">The Windowsill</span>
+                      <span className="mini-page-title">Watering basil, gently</span>
+                      <span className="mini-page-line" />
+                      <span className="mini-page-line tiny" />
+                      <span className="mini-page-quote">Damp, not soaked.</span>
+                    </div>
                   </div>
-                  <div className="mini-out">notes/&nbsp;&nbsp;garden.log&nbsp;&nbsp;playlist.txt</div>
-                  <div>
-                    <span className="mini-prompt">$</span>{" "}
-                    <span className="mini-cmd">tail -n 2 garden.log</span>
+                  <div className="mini-dock">
+                    <span className="mini-dock-icon" />
+                    <span className="mini-dock-icon mini-dock-icon--accent" />
+                    <span className="mini-dock-icon" />
                   </div>
-                  <div className="mini-out">
-                    <span className="mini-time">21:04</span>&nbsp;&nbsp;watered the basil
-                  </div>
-                  <div className="mini-out">
-                    <span className="mini-time">22:47</span>&nbsp;&nbsp;still here
-                  </div>
-                  <div>
-                    <span className="mini-prompt">$</span> <span className="mini-cursor" />
-                  </div>
+                  <svg className="mini-os-cursor" viewBox="0 0 20 20" width="15" height="15">
+                    <path
+                      d="M3.6 2.2 16.8 9.3l-5.5 1.1-2.7 5.2L3.6 2.2Z"
+                      fill="#fbfaf8"
+                      stroke="#0b0b0d"
+                      strokeWidth="1.2"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
                 </div>
+              </div>
+              <div className="mini-os-meta">
+                <span>full OS · live cursor</span>
+                <span>1 GB compressed fallback</span>
               </div>
             </div>
           </article>

@@ -1,4 +1,4 @@
-import { APP_NAME, APP_YEAR, LINKS, NAV_ITEMS } from "../config";
+import { APP_NAME, APP_YEAR, LINKS, LOGIN_HREF, NAV_ITEMS } from "../config";
 import { IconArrowUpRight, LogoMark } from "./Icons";
 
 export default function SiteFooter() {
@@ -20,6 +20,7 @@ export default function SiteFooter() {
                 {item.label}
               </a>
             ))}
+            <a href={LOGIN_HREF}>Log in</a>
             <a href={LINKS.source} target="_blank" rel="noreferrer">
               Source
               <IconArrowUpRight width={12} height={12} />
