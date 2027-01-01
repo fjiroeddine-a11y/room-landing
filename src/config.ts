@@ -77,7 +77,7 @@ export const DOWNLOADS = {
 // supported. Flip DOWNLOADS_AVAILABLE to true only after all three platform
 // files are uploaded to the v<APP_VERSION> GitHub Release. While false, cards
 // show "Coming soon" and the site never links to a file that would 404.
-export const DOWNLOADS_AVAILABLE = false;
+export const DOWNLOADS_AVAILABLE = true;
 
 export const NAV_ITEMS = [
   { label: "Overview", href: "#overview", id: "overview" },
