@@ -16,6 +16,8 @@ import {
 } from "../account";
 import {
   APP_NAME,
+  GITHUB_CLIENT_ID,
+  GITHUB_TOKEN_ENDPOINT,
   GOOGLE_CLIENT_ID,
   HOME_HREF,
   LOGIN_DESCRIPTION,
@@ -56,6 +58,40 @@ declare global {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const GIS_SRC = "https://accounts.google.com/gsi/client";
 const RESEND_SECONDS = 20;
+const GITHUB_AUTHORIZE_URL = "https://github.com/login/oauth/authorize";
+const GITHUB_STATE_KEY = "room:github-oauth-state";
+
+function makeGithubState() {
+  const bytes = new Uint8Array(16);
+  if (window.crypto?.getRandomValues) {
+    window.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function githubRedirectUri() {
+  return `${window.location.origin}${window.location.pathname}`;
+}
+
+function saveGithubState(state: string) {
+  try {
+    window.sessionStorage.setItem(GITHUB_STATE_KEY, state);
+  } catch {
+    // Without sessionStorage the callback can't be verified; it will show an error.
+  }
+}
+
+function takeGithubState() {
+  try {
+    const state = window.sessionStorage.getItem(GITHUB_STATE_KEY);
+    window.sessionStorage.removeItem(GITHUB_STATE_KEY);
+    return state;
+  } catch {
+    return null;
+  }
+}
 
 let googleScriptPromise: Promise<void> | null = null;
 
@@ -143,6 +179,7 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
+  const [githubBusy, setGithubBusy] = useState(false);
 
   const timer = useRef<number | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -175,6 +212,105 @@ export default function Login() {
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  // Handle the GitHub OAuth redirect back to this page (?code=...&state=...).
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("code");
+    const oauthError = params.get("error");
+    if (!code && !oauthError) return;
+
+    let cancelled = false;
+    // Defer a tick so React StrictMode's dev-only double mount doesn't consume
+    // the state or replay the code before the real effect runs.
+    const kickoff = window.setTimeout(() => {
+      if (cancelled) return;
+
+      try {
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}${window.location.hash}`,
+        );
+      } catch {
+        // Keeping the query string is harmless; the code is single-use.
+      }
+
+      const expectedState = takeGithubState();
+
+      if (!GITHUB_CLIENT_ID || !GITHUB_TOKEN_ENDPOINT) {
+        setNotice("GitHub sign-in isn't connected on this site yet. Use Google or email for now.");
+        return;
+      }
+      if (oauthError) {
+        setNotice(
+          oauthError === "access_denied"
+            ? "GitHub sign-in was cancelled."
+            : "GitHub sign-in didn't finish. Try again.",
+        );
+        return;
+      }
+      if (!code || !params.get("state") || params.get("state") !== expectedState) {
+        setNotice("GitHub sign-in couldn't be verified. Try again.");
+        return;
+      }
+
+      setGithubBusy(true);
+      setNotice("Finishing GitHub sign-in…");
+
+      void (async () => {
+        try {
+          const res = await fetch(GITHUB_TOKEN_ENDPOINT, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({ code, redirect_uri: githubRedirectUri() }),
+          });
+          const data: unknown = await res.json().catch(() => null);
+          const profile =
+            data && typeof data === "object"
+              ? (data as { profile?: unknown }).profile
+              : undefined;
+          const rawEmail =
+            profile && typeof profile === "object" && typeof (profile as { email?: unknown }).email === "string"
+              ? (profile as { email: string }).email
+              : "";
+          if (!res.ok || !EMAIL_PATTERN.test(rawEmail.trim())) throw new Error("github");
+          if (cancelled) return;
+
+          const rawName =
+            profile && typeof profile === "object" && typeof (profile as { name?: unknown }).name === "string"
+              ? (profile as { name: string }).name
+              : "";
+          const cleanEmail = normalizeEmail(rawEmail);
+          const existingName = findAccount(cleanEmail)?.name;
+          const nameValue = rawName.trim() || existingName;
+          const next = persistAccount({
+            email: cleanEmail,
+            ...(nameValue ? { name: nameValue } : {}),
+            provider: "github",
+          });
+
+          setAccount(next);
+          setStep("details");
+          setPending(null);
+          setCode("");
+          setResendIn(0);
+          setVerifying(false);
+          setGithubBusy(false);
+          setNotice(null);
+        } catch {
+          if (cancelled) return;
+          setGithubBusy(false);
+          setNotice("GitHub sign-in didn't finish. Try again.");
+        }
+      })();
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(kickoff);
+    };
   }, []);
 
   useEffect(
@@ -224,10 +360,24 @@ export default function Login() {
   };
 
   const handleGithub = () => {
+    if (githubBusy) return;
     clearFeedback();
-    setNotice(
-      "GitHub sign-in needs a small server to finish the handshake, and this preview doesn't have one yet. Use Google or email for now.",
-    );
+
+    if (!GITHUB_CLIENT_ID || !GITHUB_TOKEN_ENDPOINT) {
+      setNotice(
+        "GitHub sign-in needs a small server to finish the handshake, and this preview doesn't have one yet. Use Google or email for now.",
+      );
+      return;
+    }
+
+    const state = makeGithubState();
+    saveGithubState(state);
+    const params = new URLSearchParams({
+      client_id: GITHUB_CLIENT_ID,
+      redirect_uri: githubRedirectUri(),
+      state,
+    });
+    window.location.assign(`${GITHUB_AUTHORIZE_URL}?${params.toString()}`);
   };
 
   const handleGoogle = async () => {
@@ -480,6 +630,8 @@ export default function Login() {
     setEmail("");
     setCode("");
     setResendIn(0);
+    setGoogleBusy(false);
+    setGithubBusy(false);
     clearFeedback();
     updateHash("login");
   };
@@ -571,9 +723,14 @@ export default function Login() {
             </div>
             <h1>You&apos;re in.</h1>
             <p className="auth-done-copy">
-              Signed in{account.provider === "google" ? " with Google" : ""} as{" "}
-              <span className="mono">{account.email}</span>. Your profile is ready for free cloud
-              models and chat backup.
+              Signed in
+              {account.provider === "google"
+                ? " with Google"
+                : account.provider === "github"
+                  ? " with GitHub"
+                  : ""}{" "}
+              as <span className="mono">{account.email}</span>. Your profile is ready for free
+              cloud models and chat backup.
             </p>
             <p className="auth-done-note">This preview keeps the session in your browser only.</p>
             <div className="auth-done-actions">
@@ -634,9 +791,11 @@ export default function Login() {
                   </button>
                   <button
                     type="button"
-                    className="auth-social"
+                    className={`auth-social${githubBusy ? " is-busy" : ""}`}
                     onClick={handleGithub}
+                    disabled={githubBusy}
                     aria-label="Continue with GitHub"
+                    aria-busy={githubBusy || undefined}
                   >
                     <GitHubMark />
                     <span>GitHub</span>

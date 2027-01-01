@@ -1,4 +1,4 @@
-export type AccountProvider = "email" | "google";
+export type AccountProvider = "email" | "google" | "github";
 
 export type Account = {
   email: string;

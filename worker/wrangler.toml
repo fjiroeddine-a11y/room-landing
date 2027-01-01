@@ -1,0 +1,13 @@
+name = "room-auth-worker"
+main = "index.js"
+compatibility_date = "2026-01-01"
+
+# Public browser client ID from the GitHub App settings page. Safe to keep here.
+[vars]
+GITHUB_CLIENT_ID = "Iv23li8ifMn4qjC55Iop"
+ALLOWED_ORIGINS = "https://fjiroeddine-a11y.github.io,http://localhost:5173"
+ALLOWED_REDIRECT_URIS = "https://fjiroeddine-a11y.github.io/room-landing/login.html,http://localhost:5173/login.html"
+
+# Never add GITHUB_CLIENT_SECRET here. Set it once with:
+#   npx wrangler secret put GITHUB_CLIENT_SECRET
+# For local testing, put it in worker/.dev.vars (git-ignored) instead.

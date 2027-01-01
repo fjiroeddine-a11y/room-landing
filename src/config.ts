@@ -21,6 +21,14 @@ export const LOGIN_DESCRIPTION = `Log in or sign up for ${APP_NAME} to use the f
 // never put a client secret or API key in this repo.
 export const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? "").trim();
 
+// Optional — enables real "Continue with GitHub" once both are set:
+// an OAuth/GitHub App client ID (public) and a token-exchange server (worker/
+// in this repo). GitHub's token endpoint requires the client secret and has no
+// browser CORS, so the server must do the code exchange. The client secret
+// never belongs in VITE_* variables or this repo.
+export const GITHUB_CLIENT_ID = (import.meta.env.VITE_GITHUB_CLIENT_ID ?? "").trim();
+export const GITHUB_TOKEN_ENDPOINT = (import.meta.env.VITE_GITHUB_TOKEN_ENDPOINT ?? "").trim();
+
 // Relative paths so both work on GitHub Pages project URLs and in local dev.
 export const LOGIN_HREF = "login.html";
 export const SIGNUP_HREF = `${LOGIN_HREF}#signup`;

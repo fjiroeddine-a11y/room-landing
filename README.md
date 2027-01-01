@@ -2,7 +2,7 @@
 
 The landing, download, and account preview site for **room**, a local-first desktop AI companion. Built with Vite, React, and TypeScript, with hand-written CSS and locally bundled fonts (Inter and JetBrains Mono).
 
-The site covers the four download platforms (one universal Linux AppImage, Windows, macOS, Android), a profile-gated cloud experience (free cloud models and chat backup), and a login/sign-up preview with email OTP, Google sign-in, and a GitHub placeholder.
+The site covers the four download platforms (one universal Linux AppImage, Windows, macOS, Android), a profile-gated cloud experience (free cloud models and chat backup), and a login/sign-up preview with email OTP, Google sign-in, and GitHub sign-in through an optional token-exchange Worker.
 
 ## Run it
 
@@ -45,7 +45,7 @@ This repo is static, so there is no auth server yet:
   - Signing up with an email that already has an account offers the reverse switch to log in.
   - `login.html#signup` opens the sign-up tab directly.
 - **Continue with Google** is real once you add a Google OAuth Client ID (below). It opens Google's popup, gets an access token, reads your name and email from Google's userinfo endpoint, and stores them locally. No password or token is saved.
-- **Continue with GitHub** currently shows a friendly "needs a small server" notice. A browser-only GitHub OAuth exchange is not possible because GitHub requires the client secret; see below for the app settings and the small backend needed to finish it.
+- **Continue with GitHub** uses GitHub's OAuth redirect flow once a token-exchange Worker is deployed (see below). The browser redirects to GitHub with a random `state`, and the callback sends the one-time code to the Worker, which exchanges it using the client secret and returns the public profile. The access token is never returned to or stored in the browser. Until both `VITE_GITHUB_CLIENT_ID` and `VITE_GITHUB_TOKEN_ENDPOINT` are set, the button shows a friendly "needs a small server" notice.
 - **Profile requirement**: the product copy reflects that a profile is required for the free cloud models and chat backup, while running with Ollama or your own provider keys needs no account. The landing page avatar reads the same `room:account` session and shows a small accent dot when signed in.
 
 ### Turn on Google sign-in
@@ -72,29 +72,45 @@ This repo is static, so there is no auth server yet:
 
 Common Google errors: `origin_mismatch` / "Access blocked" means the origin in step 3 doesn't match the browser address (check `http://` vs `https://`, port, no trailing slash, and whether you used `localhost` or `127.0.0.1`); a blocked popup is a browser setting. Because the token is only used in the browser, a production app should verify Google ID tokens on a server — do that when you add one.
 
-### GitHub OAuth app settings (and what's still needed)
+### Turn on GitHub sign-in
 
-Use these values in GitHub's OAuth app / GitHub App creation form (GitHub's labels vary slightly between the two flows):
+Security first: never put a GitHub client secret, personal access token (`github_pat_…`), or Google client secret in `VITE_*` variables, this repo, or a chat message. If one leaks, revoke/rotate it right away. Only the **Client ID** (and the numeric App ID) are public and safe to embed in the site.
 
-| Field | Value |
-| --- | --- |
-| App name | `room ai` |
-| Description | `Sign in to room for free cloud models and chat backup.` |
-| Homepage URL | `https://fjiroeddine-a11y.github.io/room-landing/` |
-| Authorization callback URL / Callback URL / Redirect URI | `https://fjiroeddine-a11y.github.io/room-landing/login.html` |
-| Local dev callback (only if the form accepts more than one) | `http://localhost:5173/login.html` |
+1. Create or open the GitHub App / OAuth App settings and use these values (GitHub's labels vary slightly between GitHub Apps and classic OAuth Apps):
 
-- The callback path is case-sensitive and must match exactly. Use `login.html` with no query string or hash. If the form only allows one callback URL (classic OAuth App), use the production one for the live site and temporarily swap it when testing locally.
-- No webhook URL is needed for sign-in. For a GitHub App, leave installation/repository access minimal (no repo permissions are needed just to identify a user).
-- After creating it, copy the **Client ID** and generate a **Client secret**. Both belong in your server/Worker environment (for example Cloudflare Worker secrets). They must never be put in `VITE_*` variables, committed to this repo, or shipped in the static build. Only the Client ID is public.
-- A static GitHub Pages page cannot finish GitHub login on its own: GitHub's token endpoint (`POST https://github.com/login/oauth/access_token`) requires `client_secret` and does not allow browser CORS. You need a small server-side proxy:
+   | Field | Value |
+   | --- | --- |
+   | App name | `room ai` |
+   | Description | `Sign in to room for free cloud models and chat backup.` |
+   | Homepage URL | `https://fjiroeddine-a11y.github.io/room-landing/` |
+   | Authorization callback URL / Callback URL / Redirect URI | `https://fjiroeddine-a11y.github.io/room-landing/login.html` |
+   | Local dev callback (GitHub Apps accept multiple callback URLs) | `http://localhost:5173/login.html` |
 
-  1. Browser: generate a random `state`, save it, redirect to `https://github.com/login/oauth/authorize?client_id=<CLIENT_ID>&redirect_uri=<CALLBACK>&state=<STATE>&scope=read:user%20user:email` (classic OAuth App) or the equivalent GitHub App user-authorization URL.
-  2. GitHub redirects back to `.../login.html?code=...&state=...`; verify `state` matches.
-  3. Browser sends `code` to your proxy; the proxy posts `client_id`, `client_secret`, `code`, and `redirect_uri` to GitHub, receives the access token, then calls GitHub's user/email APIs (or returns the token over HTTPS for the browser to fetch `/user` and `/user/emails`).
-  4. Store the result locally the same way the Google flow does (or issue a real session cookie once you have an auth backend).
+   - The callback path is case-sensitive and must match exactly, with no query string or hash. Classic OAuth Apps allow only one callback URL; swap it temporarily when testing locally.
+   - No webhook URL is needed for sign-in. For a GitHub App, keep installation/repository access minimal; it is not used here. To read verified email addresses, grant the optional account permission **Email addresses: read** in the app settings; without it the Worker falls back to the public email or GitHub's `<id>+<login>@users.noreply.github.com` address.
+   - Copy the **Client ID** (`Iv23li8ifMn4qjC55Iop` for this app) and generate/rotate a **Client secret** in the app settings.
 
-  Once that proxy exists, replace the `handleGithub` notice in `src/components/Login.tsx` with the redirect/callback flow. Nothing is wired to a GitHub Client ID in this repo yet.
+2. Deploy the token-exchange Worker in [`worker/`](worker/). GitHub's token endpoint (`POST https://github.com/login/oauth/access_token`) requires `client_secret` and has no browser CORS, so this small server is what makes static-page GitHub login possible:
+
+   ```bash
+   cd worker
+   npx wrangler login
+   npx wrangler deploy
+   npx wrangler secret put GITHUB_CLIENT_SECRET   # paste the GitHub App client secret when prompted
+   ```
+
+   `worker/wrangler.toml` already sets the public `GITHUB_CLIENT_ID`, `ALLOWED_ORIGINS`, and `ALLOWED_REDIRECT_URIS` for the production site and `http://localhost:5173`. Update them if your site origin, Worker path, or callback URL changes. For local Worker testing, put the secret in `worker/.dev.vars` (git-ignored) and run `npx wrangler dev`.
+
+   The Worker only accepts `POST` from allowed origins with a redirect URI on its allowlist. It exchanges the one-time code, fetches `/user` (and `/user/emails` when needed), and returns `{ profile: { login, id, name, email } }`; the access token stays server-side. Never use a personal access token where an OAuth client secret belongs, and never commit the secret.
+
+3. In `.env.local`, set the public client ID and the deployed Worker URL (no trailing slash):
+
+   ```bash
+   VITE_GITHUB_CLIENT_ID=Iv23li8ifMn4qjC55Iop
+   VITE_GITHUB_TOKEN_ENDPOINT=https://room-auth-worker.<your-subdomain>.workers.dev
+   ```
+
+4. Rebuild and redeploy the site. The button redirects to GitHub, verifies `state` from `sessionStorage`, exchanges the code through the Worker, and stores only the name, email, and `provider: "github"` locally (no token). Rotating the client secret later only requires `wrangler secret put GITHUB_CLIENT_SECRET`; no site rebuild is needed. If the Worker URL isn't set, the GitHub button keeps showing its notice and Google/email continue to work.
 
 ## Repo, hosting, and releases
 
@@ -150,13 +166,13 @@ The product copy promises a free cloud model and chat backup **when signed in**,
 - **Multi-key failover**: the relay (or the app for BYO keys) keeps a list of keys per provider, e.g. `GEMINI_API_KEYS=key1,key2,key3`. On auth errors, 429s, 5xx, or quota exhaustion it marks that key unhealthy and retries with the next key; when none are healthy it falls back to another provider or tells the client.
 - Provider keys users add themselves can stay on their machine (encrypted locally) and go straight to the provider; only the free cloud path and backup touch your server.
 
-This repo intentionally ships only the static frontend; the relay, auth, and backup API belong in a separate `server/` or `worker/` project. Don't put real API keys or the GitHub client secret in `.env.example` or any committed file.
+This repo intentionally ships only the static frontend plus the small GitHub token-exchange Worker; the free-cloud relay, real email auth, and backup API belong in a separate server/worker backend. Don't put real API keys or the GitHub client secret in `.env.example` or any committed file.
 
 ## Structure
 
 ```
 src/
-  config.ts               single source of truth (app name, version, download links, nav, Google client ID)
+  config.ts               single source of truth (app name, version, download links, nav, Google/GitHub client IDs, token endpoint)
   account.ts              browser-preview account helpers and localStorage keys
   vite-env.d.ts           Vite client types for import.meta.env
   App.tsx                 landing page composition + document title/description
@@ -171,14 +187,17 @@ src/
     Privacy.tsx           local-first privacy strip with opt-in backup wording
     Faq.tsx               expandable questions (cloud, free models, key failover, OS, accounts, platforms)
     Download.tsx          four platform cards (universal Linux, Windows, macOS, Android) + pending notice
-    Login.tsx             log in / sign up, email OTP preview, Google + GitHub buttons, signed-in profile card
+    Login.tsx             log in / sign up, email OTP preview, Google + GitHub OAuth, signed-in profile card
     ProfileDock.tsx       floating bottom-right profile avatar on the landing page
     SiteFooter.tsx        footer
     Icons.tsx             inline SVG icons, platform icons, logo mark, ProfileAvatar portrait
   styles/                 tokens/base, header, hero, preview, preview-tabs, features,
                           sections, profile, motion, responsive, login
 login.html                second HTML entry for the account page
-.env.example              template for VITE_GOOGLE_CLIENT_ID (copy to .env.local)
+.env.example              template for VITE_GOOGLE_CLIENT_ID, VITE_GITHUB_CLIENT_ID, VITE_GITHUB_TOKEN_ENDPOINT
+worker/
+  index.js                GitHub OAuth token-exchange Worker (returns profile, keeps token server-side)
+  wrangler.toml           Worker config (public client ID, allowed origins + callback URLs)
 public/favicon.svg        favicon matching the logo mark
 ```
 
