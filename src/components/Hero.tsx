@@ -1,4 +1,4 @@
-import { APP_NAME, APP_VERSION, DOWNLOADS, DOWNLOADS_AVAILABLE } from "../config";
+import { APP_NAME, APP_VERSION, DOWNLOADS_AVAILABLE } from "../config";
 import AppPreview from "./AppPreview";
 import { IconArrowDown } from "./Icons";
 
@@ -26,22 +26,21 @@ export default function Hero() {
           </h1>
 
           <p className="hero-sub">
-            It runs 100% locally. It feels the hours pass, texts first, sometimes leaves you on
-            read, and lives inside its own sandboxed OS — a whole second computer, cursor and all.
+            It runs locally by default. It feels the hours pass, texts first, sometimes leaves you
+            on read, and lives inside its own sandboxed OS — a whole second computer, cursor and
+            all.
           </p>
 
           <div className="hero-actions">
             <a className="button button-primary" href="#download">
               <IconArrowDown width={17} height={17} />
-              <span>{DOWNLOADS_AVAILABLE ? "Download for Linux" : "Linux builds coming soon"}</span>
-              {DOWNLOADS_AVAILABLE ? (
-                <span className="button-tag">{DOWNLOADS.deb.format}</span>
-              ) : null}
+              <span>{DOWNLOADS_AVAILABLE ? "Download" : "Builds coming soon"}</span>
+              {DOWNLOADS_AVAILABLE ? <span className="button-tag">free</span> : null}
             </a>
           </div>
 
           <p className="hero-meta">
-            <span>Pop!_OS &amp; Ubuntu</span>
+            <span>Linux · Windows · macOS · Android</span>
             <span className="meta-sep" aria-hidden="true">
               ·
             </span>
@@ -49,11 +48,11 @@ export default function Hero() {
             <span className="meta-sep" aria-hidden="true">
               ·
             </span>
-            <span>{DOWNLOADS_AVAILABLE ? DOWNLOADS.deb.size : "First builds in progress"}</span>
+            <span>{DOWNLOADS_AVAILABLE ? "One download per platform" : "First builds in progress"}</span>
             <span className="meta-sep" aria-hidden="true">
               ·
             </span>
-            <a href="#download">Other builds &amp; source</a>
+            <a href="#download">See all platforms</a>
           </p>
         </div>
 

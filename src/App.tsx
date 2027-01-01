@@ -6,6 +6,7 @@ import Features from "./components/Features";
 import Hero from "./components/Hero";
 import HowItWorks from "./components/HowItWorks";
 import Privacy from "./components/Privacy";
+import ProfileDock from "./components/ProfileDock";
 import SiteFooter from "./components/SiteFooter";
 import SiteHeader from "./components/SiteHeader";
 
@@ -32,6 +33,7 @@ export default function App() {
         <Download />
       </main>
       <SiteFooter />
+      <ProfileDock />
     </>
   );
 }

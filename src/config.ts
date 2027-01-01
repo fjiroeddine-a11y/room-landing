@@ -9,10 +9,10 @@ export const APP_VERSION = "0.1.0";
 export const APP_YEAR = new Date().getFullYear();
 
 export const PAGE_TITLE = `${APP_NAME} — An AI that has its own ${APP_NAME}`;
-export const PAGE_DESCRIPTION = `${APP_NAME} is a local-first AI companion with a whole sandboxed OS of its own. It remembers, browses, plays, and decides for itself.`;
+export const PAGE_DESCRIPTION = `${APP_NAME} is a local-first AI companion with a whole sandboxed OS of its own. Add a profile for the free cloud models and chat backup.`;
 
 export const LOGIN_TITLE = `Log in — ${APP_NAME}`;
-export const LOGIN_DESCRIPTION = `Log in to your ${APP_NAME} account to manage downloads and devices. ${APP_NAME} runs locally and never needs an account to use.`;
+export const LOGIN_DESCRIPTION = `Log in or sign up for ${APP_NAME} to use the free cloud models and chat backup. ${APP_NAME} runs locally, and Ollama or your own keys never need a profile.`;
 
 // Optional — enables the real "Continue with Google" button on login.html.
 // Create an OAuth 2.0 Client ID (Web application) in Google Cloud Console, add
@@ -23,36 +23,50 @@ export const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? "").tr
 
 // Relative paths so both work on GitHub Pages project URLs and in local dev.
 export const LOGIN_HREF = "login.html";
+export const SIGNUP_HREF = `${LOGIN_HREF}#signup`;
 export const HOME_HREF = "./";
 
 // Your GitHub repository — used for release downloads and source links.
 const REPO_URL = "https://github.com/fjiroeddine-a11y/room-landing";
 const RELEASE_URL = `${REPO_URL}/releases/download/v${APP_VERSION}`;
 
+// One download per platform family. Linux ships as a single universal AppImage
+// instead of separate distro packages.
 export const LINKS = {
-  deb: `${RELEASE_URL}/${APP_SLUG}_${APP_VERSION}_amd64.deb`,
-  appImage: `${RELEASE_URL}/${APP_SLUG}_${APP_VERSION}_amd64.AppImage`,
+  linux: `${RELEASE_URL}/${APP_SLUG}_${APP_VERSION}_linux_amd64.AppImage`,
+  windows: `${RELEASE_URL}/${APP_SLUG}_${APP_VERSION}_windows_x64.exe`,
+  macos: `${RELEASE_URL}/${APP_SLUG}_${APP_VERSION}_macos_universal.dmg`,
+  android: `${RELEASE_URL}/${APP_SLUG}_${APP_VERSION}_android_arm64.apk`,
   source: REPO_URL,
   releases: `${REPO_URL}/releases`,
-  install: `curl -fsSL https://get.${APP_SLUG}.app/install.sh | sh`,
 } as const;
 
 export const DOWNLOADS = {
-  deb: {
-    format: ".deb",
-    size: "84 MB",
-    arch: "amd64",
-  },
-  appImage: {
+  linux: {
     format: ".AppImage",
     size: "96 MB",
-    arch: "amd64",
+    arch: "x86_64",
+  },
+  windows: {
+    format: ".exe",
+    size: "88 MB",
+    arch: "x64",
+  },
+  macos: {
+    format: ".dmg",
+    size: "102 MB",
+    arch: "universal",
+  },
+  android: {
+    format: ".apk",
+    size: "64 MB",
+    arch: "arm64",
   },
 } as const;
 
-// Flip to true only after room_<APP_VERSION>_amd64.deb and .AppImage are uploaded
-// to the v<APP_VERSION> GitHub Release. While false, the site shows "Coming soon"
-// instead of download links that would 404.
+// Flip to true only after all four platform files are uploaded to the
+// v<APP_VERSION> GitHub Release. While false, cards show "Coming soon" and
+// the site never links to a file that would 404.
 export const DOWNLOADS_AVAILABLE = false;
 
 export const NAV_ITEMS = [

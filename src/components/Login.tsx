@@ -7,6 +7,14 @@ import {
   type MouseEvent,
 } from "react";
 import {
+  clearSession,
+  findAccount,
+  normalizeEmail,
+  persistAccount,
+  readSession,
+  type Account,
+} from "../account";
+import {
   APP_NAME,
   GOOGLE_CLIENT_ID,
   HOME_HREF,
@@ -15,17 +23,17 @@ import {
 } from "../config";
 import {
   IconCheck,
-  IconEye,
-  IconEyeOff,
   IconHardDrive,
   IconKey,
   IconLock,
   IconShield,
   LogoMark,
+  ProfileAvatar,
 } from "./Icons";
 
 type Mode = "login" | "signup";
-type Account = { email: string; name?: string; provider?: "email" | "google" };
+type Step = "details" | "verify";
+type PendingCode = { email: string; name: string; code: string; mode: Mode };
 
 type GoogleTokenResponse = { access_token?: string; error?: string; error_description?: string };
 type GoogleTokenClient = { requestAccessToken: () => void };
@@ -45,9 +53,9 @@ declare global {
   }
 }
 
-const STORAGE_KEY = "room:account";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const GIS_SRC = "https://accounts.google.com/gsi/client";
+const RESEND_SECONDS = 20;
 
 let googleScriptPromise: Promise<void> | null = null;
 
@@ -95,24 +103,6 @@ function GoogleMark() {
   );
 }
 
-function readAccount(): Account | null {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (
-      parsed &&
-      typeof parsed === "object" &&
-      typeof (parsed as Account).email === "string"
-    ) {
-      return parsed as Account;
-    }
-  } catch {
-    // Storage can be unavailable in private modes; the page still works signed out.
-  }
-  return null;
-}
-
 function GitHubMark() {
   return (
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
@@ -124,40 +114,68 @@ function GitHubMark() {
   );
 }
 
+function makeCode() {
+  const values = new Uint32Array(1);
+  if (window.crypto?.getRandomValues) {
+    window.crypto.getRandomValues(values);
+  } else {
+    values[0] = Math.floor(Math.random() * 0xffffffff);
+  }
+  return String(100000 + (values[0] % 900000));
+}
+
+function readInitialMode(): Mode {
+  return window.location.hash === "#signup" ? "signup" : "login";
+}
+
 export default function Login() {
-  const [mode, setMode] = useState<Mode>("login");
-  const [account, setAccount] = useState<Account | null>(() => readAccount());
+  const [mode, setMode] = useState<Mode>(() => readInitialMode());
+  const [step, setStep] = useState<Step>("details");
+  const [account, setAccount] = useState<Account | null>(() => readSession());
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [code, setCode] = useState("");
+  const [pending, setPending] = useState<PendingCode | null>(null);
+  const [resendIn, setResendIn] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [suggestion, setSuggestion] = useState<Mode | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
 
   const timer = useRef<number | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
-  const passwordRef = useRef<HTMLInputElement>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
 
   const ids = useId();
   const nameId = `${ids}-name`;
   const emailId = `${ids}-email`;
-  const passwordId = `${ids}-password`;
+  const codeId = `${ids}-code`;
+  const previewId = `${ids}-preview`;
   const errorId = `${ids}-error`;
+  const noticeId = `${ids}-notice`;
 
   useEffect(() => {
-    document.title =
-      mode === "signup" && !account
-        ? `Create account — ${APP_NAME}`
-        : account
-          ? `Signed in — ${APP_NAME}`
-          : LOGIN_TITLE;
+    let title = LOGIN_TITLE;
+    if (account) title = `Signed in — ${APP_NAME}`;
+    else if (step === "verify") title = `Verify — ${APP_NAME}`;
+    else if (mode === "signup") title = `Sign up — ${APP_NAME}`;
+    document.title = title;
     document
       .querySelector('meta[name="description"]')
       ?.setAttribute("content", LOGIN_DESCRIPTION);
-  }, [account, mode]);
+  }, [account, mode, step]);
+
+  useEffect(() => {
+    const onHash = () => {
+      if (window.location.hash === "#signup") setMode("signup");
+      else if (window.location.hash === "#login") setMode("login");
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
 
   useEffect(
     () => () => {
@@ -166,30 +184,50 @@ export default function Login() {
     [],
   );
 
+  useEffect(() => {
+    if (step !== "verify") return;
+    codeRef.current?.focus();
+  }, [step]);
+
+  useEffect(() => {
+    if (step !== "verify" || resendIn <= 0) return;
+    const id = window.setTimeout(() => setResendIn((value) => Math.max(0, value - 1)), 1000);
+    return () => window.clearTimeout(id);
+  }, [step, resendIn]);
+
   const clearFeedback = () => {
     setError(null);
+    setSuggestion(null);
     setNotice(null);
   };
 
-  const persistAccount = (next: Account) => {
+  const updateHash = (next: Mode) => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      const { pathname, search } = window.location;
+      window.history.replaceState(null, "", next === "signup" ? "#signup" : `${pathname}${search}`);
     } catch {
-      // Ignore storage failures; the session still works for this tab.
+      // Hash updates are cosmetic.
     }
   };
 
   const switchMode = (next: Mode) => {
-    if (next === mode) return;
+    if (next === mode && step === "details") return;
     setMode(next);
-    setPassword("");
-    setShowPassword(false);
+    setStep("details");
+    setPending(null);
+    setCode("");
+    setResendIn(0);
+    setSubmitting(false);
+    setVerifying(false);
     clearFeedback();
+    updateHash(next);
   };
 
   const handleGithub = () => {
     clearFeedback();
-    setNotice("GitHub sign-in isn't connected yet. Use Google or email for now — this preview has no auth server.");
+    setNotice(
+      "GitHub sign-in needs a small server to finish the handshake, and this preview doesn't have one yet. Use Google or email for now.",
+    );
   };
 
   const handleGoogle = async () => {
@@ -236,22 +274,29 @@ export default function Login() {
             if (!res.ok) throw new Error("profile");
 
             const info: unknown = await res.json();
-            const email =
-              info && typeof info === "object" && typeof (info as { email?: unknown }).email === "string"
+            const rawEmail =
+              info &&
+              typeof info === "object" &&
+              typeof (info as { email?: unknown }).email === "string"
                 ? (info as { email: string }).email
                 : "";
-            if (!EMAIL_PATTERN.test(email)) throw new Error("profile");
+            if (!EMAIL_PATTERN.test(rawEmail.trim())) throw new Error("profile");
 
             const rawName =
               info && typeof info === "object" ? (info as { name?: unknown }).name : undefined;
-            const next: Account = {
-              email,
-              ...(typeof rawName === "string" && rawName.trim() ? { name: rawName.trim() } : {}),
+            const cleanEmail = normalizeEmail(rawEmail);
+            const existingName = findAccount(cleanEmail)?.name;
+            const nameValue =
+              typeof rawName === "string" && rawName.trim() ? rawName.trim() : existingName;
+            const next = persistAccount({
+              email: cleanEmail,
+              ...(nameValue ? { name: nameValue } : {}),
               provider: "google",
-            };
+            });
 
-            persistAccount(next);
             setAccount(next);
+            setStep("details");
+            setPending(null);
           } catch {
             setNotice("Signed in with Google, but your profile couldn't be read. Try again.");
           } finally {
@@ -285,17 +330,12 @@ export default function Login() {
     }
   };
 
-  const handleForgot = () => {
-    clearFeedback();
-    setNotice("Password resets need an auth server, and this preview doesn't have one yet.");
-  };
-
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleRequestCode = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (submitting) return;
 
     const cleanName = name.trim();
-    const cleanEmail = email.trim();
+    const cleanEmail = normalizeEmail(email);
 
     if (mode === "signup" && !cleanName) {
       clearFeedback();
@@ -311,39 +351,137 @@ export default function Login() {
       return;
     }
 
-    if (password.length < 8) {
+    const existing = findAccount(cleanEmail);
+
+    if (mode === "login" && !existing) {
       clearFeedback();
-      setError("Use at least 8 characters for your password.");
-      passwordRef.current?.focus();
+      setEmail(cleanEmail);
+      setError("No account for this email yet. Create an account first.");
+      setSuggestion("signup");
+      return;
+    }
+
+    if (mode === "signup" && existing) {
+      clearFeedback();
+      setEmail(cleanEmail);
+      setError("That email already has an account. Log in instead.");
+      setSuggestion("login");
       return;
     }
 
     clearFeedback();
+    setEmail(cleanEmail);
     setSubmitting(true);
 
     timer.current = window.setTimeout(() => {
-      const next: Account = {
+      setPending({
         email: cleanEmail,
-        ...(cleanName ? { name: cleanName } : {}),
-        provider: "email",
-      };
-      persistAccount(next);
-      setAccount(next);
-      setPassword("");
-      setShowPassword(false);
+        name: cleanName || existing?.name || "",
+        code: makeCode(),
+        mode,
+      });
+      setCode("");
+      setResendIn(RESEND_SECONDS);
       setSubmitting(false);
-    }, 700);
+      setStep("verify");
+    }, 550);
+  };
+
+  const handleVerify = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (verifying || !pending) return;
+
+    const cleanCode = code.replace(/\D/g, "");
+
+    if (cleanCode.length !== 6) {
+      clearFeedback();
+      setError("Enter the 6-digit code.");
+      codeRef.current?.focus();
+      return;
+    }
+
+    if (cleanCode !== pending.code) {
+      clearFeedback();
+      setError("That code isn't right. Check it and try again.");
+      codeRef.current?.focus();
+      codeRef.current?.select();
+      return;
+    }
+
+    clearFeedback();
+    setVerifying(true);
+
+    const current = pending;
+    timer.current = window.setTimeout(() => {
+      const existing = findAccount(current.email);
+      const next = persistAccount({
+        email: current.email,
+        ...(current.name
+          ? { name: current.name }
+          : existing?.name
+            ? { name: existing.name }
+            : {}),
+        provider: "email",
+      });
+
+      setAccount(next);
+      setPending(null);
+      setCode("");
+      setResendIn(0);
+      setVerifying(false);
+      setStep("details");
+    }, 500);
+  };
+
+  const handleResend = () => {
+    if (!pending || resendIn > 0) return;
+    clearFeedback();
+    setPending({ ...pending, code: makeCode() });
+    setCode("");
+    setResendIn(RESEND_SECONDS);
+    setNotice("A new code is ready.");
+    codeRef.current?.focus();
+  };
+
+  const handleUsePreviewCode = () => {
+    if (!pending) return;
+    clearFeedback();
+    setCode(pending.code);
+    codeRef.current?.focus();
+  };
+
+  const handleEditEmail = () => {
+    clearFeedback();
+    setStep("details");
+    setPending(null);
+    setCode("");
+    setResendIn(0);
+    setVerifying(false);
+  };
+
+  const handleSwitchFromSuggestion = () => {
+    if (!suggestion) return;
+    const next = suggestion;
+    clearFeedback();
+    switchMode(next);
+    window.requestAnimationFrame(() => {
+      if (next === "signup" && !name.trim()) nameRef.current?.focus();
+      else emailRef.current?.focus();
+    });
   };
 
   const handleSignOut = () => {
-    try {
-      window.localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // Nothing to clean up.
-    }
+    clearSession();
     setAccount(null);
     setMode("login");
+    setStep("details");
+    setPending(null);
+    setName("");
+    setEmail("");
+    setCode("");
+    setResendIn(0);
     clearFeedback();
+    updateHash("login");
   };
 
   const handleHomeClick = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -353,6 +491,24 @@ export default function Login() {
       window.location.href = HOME_HREF;
     }
   };
+
+  const heading =
+    step === "verify"
+      ? "Check your inbox."
+      : mode === "login"
+        ? "Welcome back."
+        : "Create your profile.";
+
+  const intro =
+    step === "verify" ? (
+      <>
+        Enter the 6-digit code for <span className="mono auth-target">{pending?.email}</span>.
+      </>
+    ) : mode === "login" ? (
+      "Log in for the free cloud models and chat backup. The app itself runs locally, and Ollama or your own keys never need a profile."
+    ) : (
+      "Create a profile for the free cloud models and chat backup across your devices. Ollama and your own keys still work without one."
+    );
 
   return (
     <div className="login-page">
@@ -375,29 +531,27 @@ export default function Login() {
         <div className="auth-pitch">
           <span className="auth-kicker">
             <span className="eyebrow-dot" aria-hidden="true" />
-            Optional account
+            Optional profile
           </span>
-          <h2>
-            Your {APP_NAME} stays on your machine.
-          </h2>
+          <h2>A profile for the cloud parts.</h2>
           <p>
-            An account is just the front desk: manage downloads, keep track of your Linux builds,
-            and turn on sync later if you ever want it. Chats and memories never leave your drive.
+            The app runs locally without one. Sign in when you want the free cloud model or chat
+            backup across your devices.
           </p>
         </div>
 
         <ul className="auth-points">
           <li>
             <IconHardDrive width={15} height={15} />
-            Downloads and devices in one place
+            Chats stay on your drive unless you turn on backup
           </li>
           <li>
             <IconShield width={15} height={15} />
-            No telemetry, ever
+            Free cloud models and backup need a profile
           </li>
           <li>
             <IconKey width={15} height={15} />
-            Provider keys stay inside the app
+            Ollama and your own provider keys stay local
           </li>
         </ul>
 
@@ -409,18 +563,22 @@ export default function Login() {
       <main className="auth-main" id="main">
         {account ? (
           <div className="auth-card auth-card--done">
-            <div className="auth-check" aria-hidden="true">
-              <IconCheck width={20} height={20} />
+            <div className="auth-pfp">
+              <ProfileAvatar size={68} />
+              <span className="auth-pfp-check" aria-hidden="true">
+                <IconCheck width={13} height={13} />
+              </span>
             </div>
             <h1>You&apos;re in.</h1>
             <p className="auth-done-copy">
               Signed in{account.provider === "google" ? " with Google" : ""} as{" "}
-              <span className="mono">{account.email}</span>. This session is stored in your browser
-              only.
+              <span className="mono">{account.email}</span>. Your profile is ready for free cloud
+              models and chat backup.
             </p>
+            <p className="auth-done-note">This preview keeps the session in your browser only.</p>
             <div className="auth-done-actions">
               <a className="button button-primary auth-submit" href={`${HOME_HREF}#download`}>
-                Download for Linux
+                Get it for your device
               </a>
               <a className="auth-secondary" href={HOME_HREF} onClick={handleHomeClick}>
                 Back to the site
@@ -437,185 +595,241 @@ export default function Login() {
                 <IconLock width={10} height={10} />
                 preview
               </span>
-              <h1>{mode === "login" ? "Welcome back." : "Make an account."}</h1>
-              <p>
-                {mode === "login"
-                  ? "Log in to manage downloads and devices. The app itself never asks for this."
-                  : "Optional, like the login. It just keeps your downloads and devices together."}
-              </p>
+              <h1>{heading}</h1>
+              <p>{intro}</p>
             </header>
 
-            <div className="auth-toggle" role="group" aria-label="Account mode">
-              <button
-                type="button"
-                className={mode === "login" ? "is-active" : ""}
-                aria-pressed={mode === "login"}
-                onClick={() => switchMode("login")}
-              >
-                Log in
-              </button>
-              <button
-                type="button"
-                className={mode === "signup" ? "is-active" : ""}
-                aria-pressed={mode === "signup"}
-                onClick={() => switchMode("signup")}
-              >
-                Create account
-              </button>
-            </div>
-
-            <div className="auth-socials">
-              <button
-                type="button"
-                className={`auth-social${googleBusy ? " is-busy" : ""}`}
-                onClick={handleGoogle}
-                disabled={googleBusy}
-                aria-label="Continue with Google"
-                aria-busy={googleBusy || undefined}
-              >
-                <GoogleMark />
-                <span>Google</span>
-              </button>
-              <button
-                type="button"
-                className="auth-social"
-                onClick={handleGithub}
-                aria-label="Continue with GitHub"
-              >
-                <GitHubMark />
-                <span>GitHub</span>
-              </button>
-            </div>
-
-            <div className="auth-divider" aria-hidden="true">
-              <span>or continue with email</span>
-            </div>
-
-            <form className="auth-form" onSubmit={handleSubmit} noValidate>
-              {mode === "signup" ? (
-                <div className="auth-field">
-                  <label htmlFor={nameId}>Name</label>
-                  <input
-                    ref={nameRef}
-                    id={nameId}
-                    name="name"
-                    type="text"
-                    value={name}
-                    onChange={(event) => {
-                      setName(event.target.value);
-                      clearFeedback();
-                    }}
-                    placeholder="What should it call you?"
-                    autoComplete="name"
-                    aria-invalid={error?.startsWith("Add a name") ? true : undefined}
-                    aria-describedby={error?.startsWith("Add a name") ? errorId : undefined}
-                  />
-                </div>
-              ) : null}
-
-              <div className="auth-field">
-                <label htmlFor={emailId}>Email</label>
-                <input
-                  ref={emailRef}
-                  id={emailId}
-                  name="email"
-                  type="email"
-                  value={email}
-                  onChange={(event) => {
-                    setEmail(event.target.value);
-                    clearFeedback();
-                  }}
-                  placeholder="you@example.com"
-                  autoComplete="email"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  aria-invalid={error === "Enter a valid email address." ? true : undefined}
-                  aria-describedby={error === "Enter a valid email address." ? errorId : undefined}
-                />
-              </div>
-
-              <div className="auth-field">
-                <div className="auth-label-row">
-                  <label htmlFor={passwordId}>Password</label>
-                  {mode === "login" ? (
-                    <button type="button" className="auth-text-button" onClick={handleForgot}>
-                      Forgot password?
-                    </button>
-                  ) : null}
-                </div>
-                <div className="auth-input-wrap">
-                  <input
-                    ref={passwordRef}
-                    id={passwordId}
-                    name="password"
-                    type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={(event) => {
-                      setPassword(event.target.value);
-                      clearFeedback();
-                    }}
-                    placeholder={mode === "signup" ? "At least 8 characters" : "Your password"}
-                    autoComplete={mode === "login" ? "current-password" : "new-password"}
-                    aria-invalid={
-                      error === "Use at least 8 characters for your password." ? true : undefined
-                    }
-                    aria-describedby={
-                      error === "Use at least 8 characters for your password." ? errorId : undefined
-                    }
-                  />
+            {step === "details" ? (
+              <>
+                <div className="auth-toggle" role="group" aria-label="Account mode">
                   <button
                     type="button"
-                    className="auth-reveal"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    aria-pressed={showPassword}
-                    onClick={() => setShowPassword((value) => !value)}
+                    className={mode === "login" ? "is-active" : ""}
+                    aria-pressed={mode === "login"}
+                    onClick={() => switchMode("login")}
                   >
-                    {showPassword ? (
-                      <IconEyeOff width={16} height={16} />
-                    ) : (
-                      <IconEye width={16} height={16} />
-                    )}
+                    Log in
+                  </button>
+                  <button
+                    type="button"
+                    className={mode === "signup" ? "is-active" : ""}
+                    aria-pressed={mode === "signup"}
+                    onClick={() => switchMode("signup")}
+                  >
+                    Sign up
                   </button>
                 </div>
-              </div>
 
-              {error ? (
-                <p className="auth-error" id={errorId} role="alert">
-                  {error}
+                <div className="auth-socials">
+                  <button
+                    type="button"
+                    className={`auth-social${googleBusy ? " is-busy" : ""}`}
+                    onClick={handleGoogle}
+                    disabled={googleBusy}
+                    aria-label="Continue with Google"
+                    aria-busy={googleBusy || undefined}
+                  >
+                    <GoogleMark />
+                    <span>Google</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="auth-social"
+                    onClick={handleGithub}
+                    aria-label="Continue with GitHub"
+                  >
+                    <GitHubMark />
+                    <span>GitHub</span>
+                  </button>
+                </div>
+
+                <div className="auth-divider" aria-hidden="true">
+                  <span>or verify with email</span>
+                </div>
+
+                <form className="auth-form" onSubmit={handleRequestCode} noValidate>
+                  {mode === "signup" ? (
+                    <div className="auth-field">
+                      <label htmlFor={nameId}>Name</label>
+                      <input
+                        ref={nameRef}
+                        id={nameId}
+                        name="name"
+                        type="text"
+                        value={name}
+                        onChange={(event) => {
+                          setName(event.target.value);
+                          clearFeedback();
+                        }}
+                        placeholder="What should it call you?"
+                        autoComplete="name"
+                        aria-invalid={error?.startsWith("Add a name") ? true : undefined}
+                        aria-describedby={error?.startsWith("Add a name") ? errorId : undefined}
+                      />
+                    </div>
+                  ) : null}
+
+                  <div className="auth-field">
+                    <label htmlFor={emailId}>Email</label>
+                    <input
+                      ref={emailRef}
+                      id={emailId}
+                      name="email"
+                      type="email"
+                      value={email}
+                      onChange={(event) => {
+                        setEmail(event.target.value);
+                        clearFeedback();
+                      }}
+                      placeholder="you@example.com"
+                      autoComplete="email"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      aria-invalid={
+                        error === "Enter a valid email address." ||
+                        error === "No account for this email yet. Create an account first." ||
+                        error === "That email already has an account. Log in instead."
+                          ? true
+                          : undefined
+                      }
+                      aria-describedby={error ? errorId : undefined}
+                    />
+                  </div>
+
+                  {error ? (
+                    <p className="auth-error" id={errorId} role="alert">
+                      {error}
+                    </p>
+                  ) : null}
+
+                  {suggestion ? (
+                    <button
+                      type="button"
+                      className="auth-inline-switch"
+                      onClick={handleSwitchFromSuggestion}
+                    >
+                      {suggestion === "signup"
+                        ? "Create an account with this email"
+                        : "Log in with this email instead"}
+                    </button>
+                  ) : null}
+
+                  {notice ? (
+                    <p className="auth-notice" id={noticeId} role="status">
+                      {notice}
+                    </p>
+                  ) : null}
+
+                  <button
+                    type="submit"
+                    className="button button-primary auth-submit"
+                    disabled={submitting}
+                  >
+                    {submitting ? "Sending code…" : "Send code"}
+                  </button>
+                </form>
+
+                <p className="auth-note">
+                  {GOOGLE_CLIENT_ID
+                    ? "Preview: codes show on screen and profiles stay in this browser. Google sign-in uses Google's popup and stores only your name and email."
+                    : "Preview only: codes show on screen and profiles stay in this browser — nothing is sent anywhere."}
                 </p>
-              ) : null}
-              {notice ? (
-                <p className="auth-notice" role="status">
-                  {notice}
-                </p>
-              ) : null}
+              </>
+            ) : (
+              <form className="auth-form auth-form--verify" onSubmit={handleVerify} noValidate>
+                <div className="auth-field">
+                  <label htmlFor={codeId}>6-digit code</label>
+                  <input
+                    ref={codeRef}
+                    id={codeId}
+                    name="code"
+                    type="text"
+                    className="auth-code-input mono"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={6}
+                    autoComplete="one-time-code"
+                    placeholder="000000"
+                    value={code}
+                    onChange={(event) => {
+                      setCode(event.target.value.replace(/\D/g, "").slice(0, 6));
+                      clearFeedback();
+                    }}
+                    aria-invalid={
+                      error === "Enter the 6-digit code." ||
+                      error === "That code isn't right. Check it and try again."
+                        ? true
+                        : undefined
+                    }
+                    aria-describedby={
+                      pending
+                        ? `${previewId}${error ? ` ${errorId}` : ""}`
+                        : error
+                          ? errorId
+                          : undefined
+                    }
+                  />
+                </div>
 
-              <button
-                type="submit"
-                className="button button-primary auth-submit"
-                disabled={submitting}
-              >
-                {submitting
-                  ? mode === "login"
-                    ? "Logging in…"
-                    : "Creating account…"
-                  : mode === "login"
-                    ? "Log in"
-                    : "Create account"}
-              </button>
-            </form>
+                {pending ? (
+                  <div className="auth-preview-code" id={previewId}>
+                    <span>
+                      <strong>Preview</strong> — no email was sent. Code:{" "}
+                      <span className="mono" aria-live="polite">
+                        {pending.code}
+                      </span>
+                    </span>
+                    <button type="button" className="auth-text-button" onClick={handleUsePreviewCode}>
+                      Use code
+                    </button>
+                  </div>
+                ) : null}
 
-            <p className="auth-note">
-              {GOOGLE_CLIENT_ID
-                ? "Email sign-up stays a browser-only preview. Google sign-in runs through Google's popup and stores only your name and email, locally."
-                : "Preview only — this form runs in your browser, so no account is created or sent anywhere."}
-            </p>
+                {error ? (
+                  <p className="auth-error" id={errorId} role="alert">
+                    {error}
+                  </p>
+                ) : null}
+
+                {notice ? (
+                  <p className="auth-notice" id={noticeId} role="status">
+                    {notice}
+                  </p>
+                ) : null}
+
+                <button
+                  type="submit"
+                  className="button button-primary auth-submit"
+                  disabled={verifying}
+                >
+                  {verifying
+                    ? "Verifying…"
+                    : mode === "login"
+                      ? "Verify & log in"
+                      : "Verify & create profile"}
+                </button>
+
+                <div className="auth-verify-foot">
+                  <button type="button" className="auth-text-button" onClick={handleEditEmail}>
+                    Use a different email
+                  </button>
+                  <button
+                    type="button"
+                    className="auth-text-button"
+                    onClick={handleResend}
+                    disabled={resendIn > 0}
+                  >
+                    {resendIn > 0 ? `Resend code in ${resendIn}s` : "Resend code"}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         )}
 
         <p className="auth-footnote">
           <IconLock width={11} height={11} />
-          {APP_NAME} works without an account. Always.
+          <span>The app runs locally — a profile is only for cloud models and backup.</span>
         </p>
       </main>
     </div>

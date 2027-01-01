@@ -1,11 +1,11 @@
 const QUESTIONS = [
   {
     q: "Is any of it sent to the cloud?",
-    a: "Only the prompt itself, and only for the model you're talking to. Chats, memories, and settings stay in a folder on your drive. Choose Ollama and nothing leaves your machine at all.",
+    a: "Only what it takes to answer you. With Ollama, nothing leaves your machine. With a cloud model, the prompt goes to that provider — or through our relay for the free cloud model. Chats and memories stay in a folder on your drive unless you turn on chat backup.",
   },
   {
     q: "What if I don't have an API key?",
-    a: "You can still use it. Pick a free cloud model hosted by us — no key and no account required — or run a local model with Ollama. Free cloud has fair-use limits; add your own key whenever you want more headroom.",
+    a: "Create a profile and use a free cloud model on us — no key needed, with fair-use limits. Prefer to stay local? Ollama needs no key and no profile. You can add your own provider key anytime for more headroom.",
   },
   {
     q: "Can I add more than one key per provider?",
@@ -21,11 +21,11 @@ const QUESTIONS = [
   },
   {
     q: "Does it need an account?",
-    a: "Not to use it. Download it, pick a free cloud model, paste your own key, or run Ollama, and say hello. Logging in is optional — it's only for managing downloads and devices.",
+    a: "Not to run it. Download it and use Ollama or your own provider keys without ever signing in. A profile is required for the free cloud model and chat backup across devices — that's what the Sign up button is for.",
   },
   {
     q: "What do I need to run it?",
-    a: "Pop!_OS 22.04+ or Ubuntu 24.04+ (or any distro that runs AppImages), x86_64, and a model — a free cloud one, your own provider key, or Ollama. 8 GB of RAM is recommended, since its computer takes 4 GB — or 1 GB compressed.",
+    a: "Linux (x86_64, one universal AppImage), Windows 10/11, macOS 13+ (Apple silicon or Intel), or Android 10+. A model — the free cloud one with a profile, your own provider key, or Ollama. 8 GB of RAM is recommended, since its computer takes 4 GB — or 1 GB compressed.",
   },
 ];
 

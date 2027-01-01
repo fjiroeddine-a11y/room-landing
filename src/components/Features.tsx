@@ -187,9 +187,9 @@ export default function Features() {
             </div>
             <h3>Bring your own brain.</h3>
             <p>
-              No key? Use a free cloud model on us. Or bring your own — add several keys from the
-              same provider and it switches automatically when one errors or runs out. Local
-              Ollama works too.
+              No key? Create a profile and use a free cloud model on us. Or bring your own — stack
+              several keys from the same provider and it switches automatically when one errors or
+              runs out. Ollama runs on device, no profile needed.
             </p>
             <div className="feature-visual">
               <div className="mini-panel" aria-hidden="true">
@@ -200,7 +200,7 @@ export default function Features() {
                 <div className="provider-row is-selected">
                   <span className="provider-radio" />
                   <span className="provider-name">Free cloud</span>
-                  <span className="provider-meta provider-meta--accent">no key needed</span>
+                  <span className="provider-meta provider-meta--accent">profile · no key</span>
                 </div>
                 <div className="provider-row">
                   <span className="provider-radio" />

@@ -1,4 +1,4 @@
-import type { SVGProps } from "react";
+import { useId, type SVGProps } from "react";
 
 type IconProps = SVGProps<SVGSVGElement>;
 
@@ -287,5 +287,102 @@ export function IconDroplet(props: IconProps) {
     <Svg {...props}>
       <path d="M12 3.5c3.2 3.9 5.75 6.9 5.75 10.15a5.75 5.75 0 0 1-11.5 0C6.25 10.4 8.8 7.4 12 3.5Z" />
     </Svg>
+  );
+}
+
+/** Windows-style four panes for the platform card. */
+export function IconGrid(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="4" y="4" width="6.9" height="6.9" rx="1.5" />
+      <rect x="13.1" y="4" width="6.9" height="6.9" rx="1.5" />
+      <rect x="4" y="13.1" width="6.9" height="6.9" rx="1.5" />
+      <rect x="13.1" y="13.1" width="6.9" height="6.9" rx="1.5" />
+    </Svg>
+  );
+}
+
+export function IconLaptop(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="5" y="4.5" width="14" height="10.25" rx="2.2" />
+      <path d="M3 18.5h18" />
+      <path d="M9.5 18.5h5" />
+    </Svg>
+  );
+}
+
+export function IconPhone(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="7" y="3" width="10" height="18" rx="2.6" />
+      <path d="M10.8 17.6h2.4" />
+    </Svg>
+  );
+}
+
+/** Flat, warm portrait used for the profile dock and account card. */
+export function ProfileAvatar({
+  size = 40,
+  className,
+}: {
+  size?: number;
+  className?: string;
+}) {
+  const clipId = `pfp-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 48 48"
+      width={size}
+      height={size}
+      className={className}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <defs>
+        <clipPath id={clipId}>
+          <circle cx="24" cy="24" r="24" />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clipId})`}>
+        <rect width="48" height="48" fill="#e2b48c" />
+        <circle cx="40" cy="8" r="12" fill="#f0cbaa" opacity="0.55" />
+        <circle cx="7" cy="38" r="13" fill="#c99772" opacity="0.35" />
+        <path d="M4 49c1.6-10.3 9.6-15.8 20-15.8S42.4 38.7 44 49Z" fill="#4b5a51" />
+        <path
+          d="M18.6 32.8h10.8v5.2c0 3-2.4 5.4-5.4 5.4s-5.4-2.4-5.4-5.4v-5.2Z"
+          fill="#e6b790"
+        />
+        <path
+          d="M13.2 24.6c-.8-8 4.4-14.1 11.4-14.1 6.9 0 11.6 5.4 10.9 13.4-.3 3.1-.9 5.9-1.9 8.4-1.5-.9-2.3-2.7-2.4-5.4-3.1.9-8.8.6-12.1-1.6-.4 2.4-1.4 4.4-3.2 5.5-1.3-1.9-2.3-4-2.7-6.2Z"
+          fill="#352b25"
+        />
+        <ellipse cx="24" cy="22.6" rx="8.1" ry="9.3" fill="#f6dcc3" />
+        <path
+          d="M15.7 20.8c.2-5.1 3.6-8.5 8.4-8.5 4.5 0 7.6 2.6 8.3 7.2-2.7-.6-5.6-2.2-7.1-4.2-1.6 2.7-5.4 4.8-9.6 5.5Z"
+          fill="#352b25"
+        />
+        <circle cx="20.8" cy="23.5" r="0.95" fill="#2c2420" />
+        <circle cx="27.2" cy="23.5" r="0.95" fill="#2c2420" />
+        <path
+          d="M21.6 27.1c1.5 1.2 3.3 1.2 4.8 0"
+          fill="none"
+          stroke="#b27f62"
+          strokeWidth="1.1"
+          strokeLinecap="round"
+        />
+        <path
+          d="m20 34.7 4 3.4 4-3.4"
+          fill="none"
+          stroke="#f6dcc3"
+          strokeWidth="1"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          opacity="0.55"
+        />
+      </g>
+    </svg>
   );
 }

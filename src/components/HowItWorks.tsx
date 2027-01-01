@@ -3,11 +3,11 @@ import { APP_NAME } from "../config";
 const STEPS = [
   {
     title: "Install locally",
-    copy: "Grab the .deb for Pop!_OS or Ubuntu, or the AppImage for any other Linux distro. Launch it like any other app.",
+    copy: "Grab the single AppImage for Linux, or the installer for Windows, macOS, or Android. One download per platform; launch it like any other app.",
   },
   {
     title: "Choose a model",
-    copy: "Pick a free cloud model, paste your own key — add several and it fails over automatically — or run Ollama locally. Keys stay on your machine.",
+    copy: "Create a profile for the free cloud model, or bring your own keys — add several and it fails over automatically — or run Ollama locally. Own keys and Ollama need no profile.",
   },
   {
     title: `Step into its ${APP_NAME} and see if it replies`,
@@ -22,7 +22,10 @@ export default function HowItWorks() {
         <div className="section-heading section-heading--center">
           <span className="section-label">How it works</span>
           <h2>From download to first hello.</h2>
-          <p>Three small steps. No account needed, no onboarding maze.</p>
+          <p>
+            Three small steps. No onboarding maze — a profile is only needed for the free cloud
+            model and backup.
+          </p>
         </div>
 
         <ol className="steps">

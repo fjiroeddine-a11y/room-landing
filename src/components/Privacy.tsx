@@ -2,8 +2,8 @@ import { IconEyeOff, IconHardDrive, IconKey, IconShield } from "./Icons";
 
 const PRIVACY_ITEMS = [
   {
-    title: "100% local storage",
-    copy: "Chats, memories, and settings live in a folder on your drive. Delete it and they're gone.",
+    title: "Local by default",
+    copy: "Chats, memories, and settings live in a folder on your drive. Leave backup off and they stay there. Turn it on and copies sync through your profile to your other devices.",
     Icon: IconHardDrive,
   },
   {
@@ -33,9 +33,9 @@ export default function Privacy() {
             <h2>Yours, and only yours.</h2>
           </div>
           <p className="section-heading-copy">
-            No account needed to run it, no analytics, no copy of your conversations in the cloud.
-            The only network traffic is to the model you pick — your own provider, a free cloud
-            model, or none at all with Ollama.
+            Run it locally without an account. No analytics, and no copy of your conversations in
+            the cloud — unless you turn on chat backup. The only network traffic is to the model
+            you pick: your own provider, a free cloud model, or none at all with Ollama.
           </p>
         </div>
 

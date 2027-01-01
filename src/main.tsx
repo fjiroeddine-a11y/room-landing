@@ -9,6 +9,7 @@ import "./styles/preview.css";
 import "./styles/preview-tabs.css";
 import "./styles/features.css";
 import "./styles/sections.css";
+import "./styles/profile.css";
 import "./styles/motion.css";
 import "./styles/responsive.css";
 import App from "./App";
