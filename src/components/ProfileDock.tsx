@@ -1,22 +1,30 @@
 import { useEffect, useState } from "react";
 import { accountPhotoUrl, readSession, SESSION_KEY, type Account } from "../account";
 import { LOGIN_HREF, SETTINGS_HREF } from "../config";
+import { applyTheme } from "../theme";
 import { ProfileAvatar } from "./Icons";
 
 export default function ProfileDock() {
   const [account, setAccount] = useState<Account | null>(() => readSession());
 
   useEffect(() => {
-    const sync = () => setAccount(readSession());
+    const sync = () => {
+      const next = readSession();
+      setAccount(next);
+      applyTheme(next?.preferences?.theme);
+    };
     const onStorage = (event: StorageEvent) => {
       if (!event.key || event.key === SESSION_KEY) sync();
     };
+    const onAccount = () => sync();
     window.addEventListener("storage", onStorage);
+    window.addEventListener("room:account", onAccount);
     window.addEventListener("focus", sync);
     window.addEventListener("pageshow", sync);
     document.addEventListener("visibilitychange", sync);
     return () => {
       window.removeEventListener("storage", onStorage);
+      window.removeEventListener("room:account", onAccount);
       window.removeEventListener("focus", sync);
       window.removeEventListener("pageshow", sync);
       document.removeEventListener("visibilitychange", sync);

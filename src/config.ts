@@ -29,6 +29,11 @@ export const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? "").tr
 export const GITHUB_CLIENT_ID = (import.meta.env.VITE_GITHUB_CLIENT_ID ?? "").trim();
 export const GITHUB_TOKEN_ENDPOINT = (import.meta.env.VITE_GITHUB_TOKEN_ENDPOINT ?? "").trim();
 
+// Optional — base URL of the auth Worker (same worker/ in this repo) for real
+// email codes + account/settings sync. Public URL only; the Resend API key
+// lives in Cloudflare secrets, never here.
+export const AUTH_ENDPOINT = (import.meta.env.VITE_AUTH_ENDPOINT ?? "").trim().replace(/\/+$/, "");
+
 // Relative paths so both work on GitHub Pages project URLs and in local dev.
 export const LOGIN_HREF = "login.html";
 export const SIGNUP_HREF = `${LOGIN_HREF}#signup`;

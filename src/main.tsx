@@ -13,6 +13,9 @@ import "./styles/profile.css";
 import "./styles/motion.css";
 import "./styles/responsive.css";
 import App from "./App";
+import { applyStoredTheme } from "./themeSync";
+
+applyStoredTheme();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

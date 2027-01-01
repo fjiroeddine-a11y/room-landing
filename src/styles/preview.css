@@ -11,7 +11,7 @@
   position: relative;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 22px;
-  background: #121214;
+  background: var(--surface);
   overflow: hidden;
   box-shadow:
     0 0 0 1px rgba(0, 0, 0, 0.55),
@@ -30,7 +30,7 @@
   height: 46px;
   padding: 0 18px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.075);
-  background: linear-gradient(180deg, #202024 0%, #18181b 100%);
+  background: linear-gradient(180deg, var(--surface-higher) 0%, var(--surface-high) 100%);
 }
 
 .traffic {
@@ -105,7 +105,7 @@
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   height: 578px;
-  background: #111113;
+  background: var(--surface);
 }
 
 /* Chat pane */
@@ -115,7 +115,7 @@
   min-width: 0;
   min-height: 0;
   border-right: 1px solid var(--border);
-  background: linear-gradient(180deg, #141417 0%, #111113 100%);
+  background: linear-gradient(180deg, var(--surface-elevated) 0%, var(--surface) 100%);
 }
 
 .chat-head {
@@ -126,7 +126,7 @@
   height: 68px;
   padding: 0 22px;
   border-bottom: 1px solid var(--border-soft);
-  background: rgba(20, 20, 23, 0.6);
+  background: rgba(var(--surface-rgb), 0.6);
 }
 
 .avatar {
@@ -142,7 +142,7 @@
   bottom: -2px;
   width: 11px;
   height: 11px;
-  border: 2.5px solid #151518;
+  border: 2.5px solid var(--surface-elevated);
   border-radius: 50%;
   background: var(--accent);
 }
@@ -178,7 +178,7 @@
   height: 6px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 3px rgba(230, 181, 140, 0.1);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.1);
 }
 
 .thread {
@@ -244,17 +244,17 @@
 }
 
 .room .bubble {
-  border: 1px solid rgba(230, 181, 140, 0.17);
+  border: 1px solid rgba(var(--accent-rgb), 0.17);
   border-radius: 16px 16px 16px 5px;
-  background: rgba(230, 181, 140, 0.095);
-  color: #f4e7da;
+  background: rgba(var(--accent-rgb), 0.095);
+  color: var(--text);
 }
 
 .user .bubble {
   border: 1px solid rgba(255, 255, 255, 0.075);
   border-radius: 16px 16px 5px 16px;
-  background: #222226;
-  color: #f2f0eb;
+  background: var(--surface-higher);
+  color: var(--text);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
 }
 
@@ -282,7 +282,7 @@
   padding: 4px 5px 4px 15px;
   border: 1px solid rgba(255, 255, 255, 0.085);
   border-radius: 14px;
-  background: #19191d;
+  background: var(--surface-high);
   transition:
     border-color 0.2s ease,
     box-shadow 0.2s ease,
@@ -290,9 +290,9 @@
 }
 
 .composer-form:focus-within {
-  border-color: rgba(230, 181, 140, 0.32);
-  background: #1b1b1f;
-  box-shadow: 0 0 0 3px rgba(230, 181, 140, 0.07);
+  border-color: rgba(var(--accent-rgb), 0.32);
+  background: var(--surface-high);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.07);
 }
 
 .composer input {

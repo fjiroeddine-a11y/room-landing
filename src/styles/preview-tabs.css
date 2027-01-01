@@ -6,7 +6,7 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: #0f0f11;
+  background: var(--bg);
 }
 
 .desk-head {
@@ -18,7 +18,7 @@
   height: 68px;
   padding: 0 20px;
   border-bottom: 1px solid var(--border-soft);
-  background: rgba(16, 16, 18, 0.65);
+  background: rgba(var(--surface-rgb), 0.65);
 }
 
 .desk-heading {
@@ -60,7 +60,7 @@
   padding: 3px;
   border: 1px solid rgba(255, 255, 255, 0.065);
   border-radius: 11px;
-  background: #0a0a0c;
+  background: var(--bg-deep);
 }
 
 .tab {
@@ -89,7 +89,7 @@
 
 .tab[aria-selected="true"] {
   border-color: rgba(255, 255, 255, 0.085);
-  background: #1d1d21;
+  background: var(--surface-high);
   color: var(--text);
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.35),
@@ -106,8 +106,8 @@
   min-height: 0;
   padding: 18px;
   background:
-    radial-gradient(120% 80% at 82% 0%, rgba(230, 181, 140, 0.055), transparent 55%),
-    #0f0f11;
+    radial-gradient(120% 80% at 82% 0%, rgba(var(--accent-rgb), 0.055), transparent 55%),
+    var(--bg);
 }
 
 .desk-screen {
@@ -117,7 +117,7 @@
   height: 100%;
   border: 1px solid rgba(255, 255, 255, 0.075);
   border-radius: 15px;
-  background: #0a0a0c;
+  background: var(--bg-deep);
   overflow: hidden;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.035),
@@ -140,7 +140,7 @@
   height: 34px;
   padding: 0 20px;
   border-top: 1px solid rgba(255, 255, 255, 0.055);
-  background: rgba(12, 12, 14, 0.6);
+  background: rgba(var(--bg-rgb), 0.6);
   color: var(--text-3);
   font-family: var(--font-mono);
   font-size: 9.5px;
@@ -166,7 +166,7 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: #0a0a0c;
+  background: var(--bg-deep);
 }
 
 .browser-bar {
@@ -177,7 +177,7 @@
   height: 38px;
   padding: 0 12px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.055);
-  background: rgba(16, 16, 19, 0.85);
+  background: rgba(var(--surface-rgb), 0.85);
 }
 
 .browser-nav {
@@ -197,7 +197,7 @@
   padding: 0 9px;
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 7px;
-  background: #0c0c0e;
+  background: var(--bg-deep);
   color: var(--text-2);
   font-family: var(--font-mono);
   font-size: 10px;
@@ -205,7 +205,7 @@
 }
 
 .browser-url svg {
-  color: var(--accent);
+  color: var(--accent-text);
   opacity: 0.85;
 }
 
@@ -230,7 +230,7 @@
 .browser-live .live-dot {
   width: 5px;
   height: 5px;
-  box-shadow: 0 0 0 3px rgba(230, 181, 140, 0.1);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.1);
 }
 
 .browser-page {
@@ -288,7 +288,7 @@
 .browser-copy mark {
   padding: 1px 2px;
   border-radius: 2px;
-  background: rgba(230, 181, 140, 0.55);
+  background: rgba(var(--accent-rgb), 0.55);
   color: #241d16;
 }
 
@@ -354,7 +354,7 @@
   left: -5px;
   width: 16px;
   height: 16px;
-  border: 1.5px solid rgba(230, 181, 140, 0.95);
+  border: 1.5px solid rgba(var(--accent-rgb), 0.95);
   border-radius: 50%;
   opacity: 0;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
@@ -455,7 +455,7 @@
   min-height: 0;
   background:
     radial-gradient(80% 60% at 20% 0%, rgba(255, 255, 255, 0.02), transparent 60%),
-    #0a0a0c;
+    var(--bg-deep);
 }
 
 .term-head {
@@ -467,7 +467,7 @@
   height: 36px;
   padding: 0 14px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.055);
-  background: rgba(16, 16, 19, 0.7);
+  background: rgba(var(--surface-rgb), 0.7);
   color: var(--text-3);
   font-family: var(--font-mono);
   font-size: 10px;
@@ -486,7 +486,7 @@
   min-height: 0;
   padding: 18px 20px;
   overflow-y: auto;
-  color: #d6d4cf;
+  color: var(--text-2);
   font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.85;
@@ -501,7 +501,7 @@
 }
 
 .t-accent {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .t-dim {
@@ -515,17 +515,17 @@
 }
 
 .t-cmd {
-  color: #f1efea;
+  color: var(--text-strong);
 }
 
 .term-out {
-  color: #9a9aa3;
+  color: var(--text-2);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
 .t-time {
-  color: #6f6f7a;
+  color: var(--text-4);
 }
 
 .term-gap {
@@ -548,7 +548,7 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: linear-gradient(180deg, #0c0c0e 0%, #09090b 100%);
+  background: linear-gradient(180deg, var(--bg-deep) 0%, var(--bg-deep) 100%);
 }
 
 .game-head {
@@ -613,7 +613,7 @@
   aspect-ratio: 1;
   border: 1px solid rgba(255, 255, 255, 0.055);
   border-radius: 12px;
-  background: linear-gradient(180deg, #141416 0%, #101012 100%);
+  background: linear-gradient(180deg, var(--surface-elevated) 0%, var(--bg) 100%);
   box-shadow:
     inset 0 2px 5px rgba(0, 0, 0, 0.35),
     0 1px 0 rgba(255, 255, 255, 0.025);
@@ -626,8 +626,8 @@
 .plot.is-planted {
   border-color: rgba(255, 255, 255, 0.075);
   background:
-    radial-gradient(90% 80% at 50% 86%, rgba(230, 181, 140, 0.07), transparent 65%),
-    linear-gradient(180deg, #151517 0%, #111113 100%);
+    radial-gradient(90% 80% at 50% 86%, rgba(var(--accent-rgb), 0.07), transparent 65%),
+    linear-gradient(180deg, var(--surface-elevated) 0%, var(--surface) 100%);
 }
 
 .plot-empty {
@@ -691,10 +691,10 @@
   width: 100%;
   height: 38px;
   padding: 0 14px;
-  border: 1px solid rgba(230, 181, 140, 0.24);
+  border: 1px solid rgba(var(--accent-rgb), 0.24);
   border-radius: 11px;
-  background: rgba(230, 181, 140, 0.105);
-  color: #f2ddcb;
+  background: rgba(var(--accent-rgb), 0.105);
+  color: var(--text);
   font-size: 12.5px;
   font-weight: 540;
   letter-spacing: -0.01em;
@@ -705,8 +705,8 @@
 }
 
 .water-button:hover {
-  border-color: rgba(230, 181, 140, 0.36);
-  background: rgba(230, 181, 140, 0.16);
+  border-color: rgba(var(--accent-rgb), 0.36);
+  background: rgba(var(--accent-rgb), 0.16);
 }
 
 .water-button:active {
@@ -714,7 +714,7 @@
 }
 
 .water-button svg {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .garden-note {
@@ -745,7 +745,7 @@
   border-radius: 14px;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.032), rgba(255, 255, 255, 0.008)),
-    #0e0e11;
+    var(--bg-deep);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
 }
 
@@ -772,7 +772,7 @@
   height: 7px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 4px rgba(230, 181, 140, 0.1);
+  box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.1);
   animation: softPulse 2.8s ease-in-out infinite;
 }
 
@@ -831,7 +831,7 @@
 }
 
 .now-wave span:nth-child(6n + 1) {
-  background: rgba(230, 181, 140, 0.48);
+  background: rgba(var(--accent-rgb), 0.48);
 }
 
 .recent {

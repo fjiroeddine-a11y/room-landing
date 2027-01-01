@@ -14,8 +14,22 @@ import {
   persistAccount,
   readSession,
   sanitizeAvatarUrl,
+  saveAuthSession,
   type Account,
 } from "../account";
+import {
+  AUTH_ENABLED,
+  AuthError,
+  authErrorMessage,
+  createGoogleSession,
+  fetchAuthStatus,
+  requestEmailCode,
+  serverProfileToAccount,
+  syncAccountFromServer,
+  verifyEmailCode,
+  type ServerProfile,
+} from "../auth";
+import { applyTheme } from "../theme";
 import {
   APP_NAME,
   GITHUB_CLIENT_ID,
@@ -38,7 +52,8 @@ import {
 
 type Mode = "login" | "signup";
 type Step = "details" | "verify";
-type PendingCode = { email: string; name: string; code: string; mode: Mode };
+type EmailMode = "checking" | "live" | "preview";
+type PendingCode = { email: string; name: string; code?: string; mode: Mode };
 
 type GoogleTokenResponse = { access_token?: string; error?: string; error_description?: string };
 type GoogleTokenClient = { requestAccessToken: () => void };
@@ -183,6 +198,10 @@ export default function Login() {
   const [verifying, setVerifying] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [githubBusy, setGithubBusy] = useState(false);
+  const [emailMode, setEmailMode] = useState<EmailMode>(() =>
+    AUTH_ENABLED ? "checking" : "preview",
+  );
+  const emailLive = emailMode === "live";
 
   const timer = useRef<number | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -215,6 +234,38 @@ export default function Login() {
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  useEffect(() => {
+    if (!AUTH_ENABLED) return;
+    let cancelled = false;
+    void fetchAuthStatus()
+      .then((status) => {
+        if (!cancelled) setEmailMode(status.email ? "live" : "preview");
+      })
+      .catch(() => {
+        // If the status check can't be reached, still attempt real email delivery
+        // so a network problem is reported instead of quietly faking a code.
+        if (!cancelled) setEmailMode("live");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!AUTH_ENABLED) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("code") || params.has("error")) return;
+    let cancelled = false;
+    void syncAccountFromServer().then((synced) => {
+      if (cancelled || !synced) return;
+      setAccount(synced);
+      applyTheme(synced.preferences?.theme);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Handle the GitHub OAuth redirect back to this page (?code=...&state=...).
@@ -294,8 +345,16 @@ export default function Login() {
             profile && typeof profile === "object" ? (profile as { id?: unknown }).id : undefined;
           const rawLogin =
             profile && typeof profile === "object" ? (profile as { login?: unknown }).login : undefined;
+          const sessionToken =
+            data && typeof data === "object" && typeof (data as { token?: unknown }).token === "string"
+              ? (data as { token: string }).token
+              : "";
+          const serverAccount =
+            sessionToken && profile && typeof profile === "object"
+              ? serverProfileToAccount(profile as ServerProfile)
+              : null;
 
-          let avatar = sanitizeAvatarUrl(rawAvatar);
+          let avatar = sanitizeAvatarUrl(rawAvatar) ?? serverAccount?.avatar;
           if (!avatar && (typeof rawId === "number" || (typeof rawId === "string" && /^\d+$/.test(rawId)))) {
             avatar = `https://avatars.githubusercontent.com/u/${rawId}?v=4`;
           } else if (!avatar && typeof rawLogin === "string" && rawLogin.trim()) {
@@ -304,9 +363,15 @@ export default function Login() {
 
           const cleanEmail = normalizeEmail(rawEmail);
           const existing = findAccount(cleanEmail);
-          const nameValue = existing?.name?.trim() || rawName.trim();
+          const nameValue = existing?.name?.trim() || rawName.trim() || serverAccount?.name;
+          if (sessionToken) saveAuthSession(cleanEmail, sessionToken);
           const next = persistAccount({
             ...existing,
+            ...serverAccount,
+            ...(serverAccount ? { customAvatar: serverAccount.customAvatar } : {}),
+            ...(typeof serverAccount?.showPhoto === "boolean"
+              ? { showPhoto: serverAccount.showPhoto }
+              : {}),
             email: cleanEmail,
             ...(nameValue ? { name: nameValue } : {}),
             provider: "github",
@@ -314,6 +379,7 @@ export default function Login() {
           });
 
           setAccount(next);
+          applyTheme(next.preferences?.theme);
           setStep("details");
           setPending(null);
           setCode("");
@@ -458,14 +524,34 @@ export default function Login() {
               info && typeof info === "object" ? (info as { name?: unknown }).name : undefined;
             const rawAvatar =
               info && typeof info === "object" ? (info as { picture?: unknown }).picture : undefined;
-            const avatar = sanitizeAvatarUrl(rawAvatar);
             const cleanEmail = normalizeEmail(rawEmail);
+            let serverAccount: Account | null = null;
+            let sessionToken = "";
+            if (AUTH_ENABLED) {
+              try {
+                const session = await createGoogleSession(response.access_token);
+                if (session.token && session.profile) {
+                  sessionToken = session.token;
+                  serverAccount = serverProfileToAccount(session.profile);
+                }
+              } catch {
+                // Keep Google sign-in working locally if account sync is unavailable.
+              }
+            }
+            const avatar = sanitizeAvatarUrl(rawAvatar) ?? serverAccount?.avatar;
             const existing = findAccount(cleanEmail);
             const nameValue =
               existing?.name?.trim() ||
+              serverAccount?.name?.trim() ||
               (typeof rawName === "string" && rawName.trim() ? rawName.trim() : undefined);
+            if (sessionToken) saveAuthSession(cleanEmail, sessionToken);
             const next = persistAccount({
               ...existing,
+              ...serverAccount,
+              ...(serverAccount ? { customAvatar: serverAccount.customAvatar } : {}),
+              ...(typeof serverAccount?.showPhoto === "boolean"
+                ? { showPhoto: serverAccount.showPhoto }
+                : {}),
               email: cleanEmail,
               ...(nameValue ? { name: nameValue } : {}),
               provider: "google",
@@ -473,6 +559,7 @@ export default function Login() {
             });
 
             setAccount(next);
+            applyTheme(next.preferences?.theme);
             setStep("details");
             setPending(null);
           } catch {
@@ -508,9 +595,23 @@ export default function Login() {
     }
   };
 
-  const handleRequestCode = (event: FormEvent<HTMLFormElement>) => {
+  const completeSignIn = (next: Account) => {
+    setAccount(next);
+    applyTheme(next.preferences?.theme);
+    setPending(null);
+    setCode("");
+    setResendIn(0);
+    setVerifying(false);
+    setSubmitting(false);
+    setError(null);
+    setSuggestion(null);
+    setNotice(null);
+    setStep("details");
+  };
+
+  const handleRequestCode = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (submitting) return;
+    if (submitting || emailMode === "checking") return;
 
     const cleanName = name.trim();
     const cleanEmail = normalizeEmail(email);
@@ -531,25 +632,59 @@ export default function Login() {
 
     const existing = findAccount(cleanEmail);
 
-    if (mode === "login" && !existing) {
-      clearFeedback();
-      setEmail(cleanEmail);
-      setError("No account for this email yet. Create an account first.");
-      setSuggestion("signup");
-      return;
-    }
+    if (!emailLive) {
+      if (mode === "login" && !existing) {
+        clearFeedback();
+        setEmail(cleanEmail);
+        setError("No account for this email yet. Create an account first.");
+        setSuggestion("signup");
+        return;
+      }
 
-    if (mode === "signup" && existing) {
-      clearFeedback();
-      setEmail(cleanEmail);
-      setError("That email already has an account. Log in instead.");
-      setSuggestion("login");
-      return;
+      if (mode === "signup" && existing) {
+        clearFeedback();
+        setEmail(cleanEmail);
+        setError("That email already has an account. Log in instead.");
+        setSuggestion("login");
+        return;
+      }
     }
 
     clearFeedback();
     setEmail(cleanEmail);
     setSubmitting(true);
+
+    if (emailLive) {
+      try {
+        const result = await requestEmailCode(cleanEmail, mode);
+        setPending({
+          email: cleanEmail,
+          name: cleanName || (mode === "login" ? existing?.name ?? "" : ""),
+          mode,
+        });
+        setCode("");
+        setResendIn(
+          typeof result.resend_in === "number" && result.resend_in > 0
+            ? result.resend_in
+            : RESEND_SECONDS,
+        );
+        setStep("verify");
+      } catch (requestError) {
+        const code = requestError instanceof AuthError ? requestError.code : "";
+        if (code === "account_not_found") {
+          setError("No account for this email yet. Create an account first.");
+          setSuggestion("signup");
+        } else if (code === "account_exists") {
+          setError("That email already has an account. Log in instead.");
+          setSuggestion("login");
+        } else {
+          setError(authErrorMessage(requestError, "Couldn't send the code. Try again."));
+        }
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
 
     timer.current = window.setTimeout(() => {
       setPending({
@@ -565,7 +700,7 @@ export default function Login() {
     }, 550);
   };
 
-  const handleVerify = (event: FormEvent<HTMLFormElement>) => {
+  const handleVerify = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (verifying || !pending) return;
 
@@ -578,21 +713,68 @@ export default function Login() {
       return;
     }
 
+    clearFeedback();
+
+    if (emailLive) {
+      setVerifying(true);
+      try {
+        const result = await verifyEmailCode({
+          email: pending.email,
+          code: cleanCode,
+          mode: pending.mode,
+          ...(pending.mode === "signup" && pending.name ? { name: pending.name } : {}),
+        });
+        const serverEmail = normalizeEmail(result.profile?.email || pending.email);
+        if (!result.token) throw new AuthError("server_error", 500);
+        saveAuthSession(serverEmail, result.token);
+        const serverAccount = serverProfileToAccount({ ...result.profile, email: serverEmail });
+        const existing = findAccount(serverEmail);
+        const next = persistAccount({
+          ...existing,
+          ...serverAccount,
+          customAvatar: serverAccount.customAvatar,
+          email: serverEmail,
+          provider: "email",
+        });
+        completeSignIn(next);
+      } catch (verifyError) {
+        setVerifying(false);
+        const codeError = verifyError instanceof AuthError ? verifyError.code : "";
+        if (codeError === "account_not_found") {
+          setError("No account for this email yet. Create an account first.");
+          setSuggestion("signup");
+        } else if (codeError === "account_exists") {
+          setError("That email already has an account. Log in instead.");
+          setSuggestion("login");
+        } else {
+          setError(authErrorMessage(verifyError, "Couldn't verify the code. Try again."));
+        }
+        if (
+          codeError === "invalid_code" ||
+          codeError === "code_expired" ||
+          codeError === "too_many_attempts"
+        ) {
+          codeRef.current?.focus();
+          codeRef.current?.select();
+        }
+      }
+      return;
+    }
+
     if (cleanCode !== pending.code) {
-      clearFeedback();
       setError("That code isn't right. Check it and try again.");
       codeRef.current?.focus();
       codeRef.current?.select();
       return;
     }
 
-    clearFeedback();
     setVerifying(true);
 
     const current = pending;
     timer.current = window.setTimeout(() => {
       const existing = findAccount(current.email);
       const next = persistAccount({
+        ...existing,
         email: current.email,
         ...(current.name
           ? { name: current.name }
@@ -602,18 +784,37 @@ export default function Login() {
         provider: "email",
       });
 
-      setAccount(next);
-      setPending(null);
-      setCode("");
-      setResendIn(0);
-      setVerifying(false);
-      setStep("details");
+      completeSignIn(next);
     }, 500);
   };
 
-  const handleResend = () => {
-    if (!pending || resendIn > 0) return;
+  const handleResend = async () => {
+    if (!pending || resendIn > 0 || submitting) return;
     clearFeedback();
+
+    if (emailLive) {
+      setSubmitting(true);
+      try {
+        const result = await requestEmailCode(pending.email, pending.mode);
+        setCode("");
+        setResendIn(
+          typeof result.resend_in === "number" && result.resend_in > 0
+            ? result.resend_in
+            : RESEND_SECONDS,
+        );
+        setNotice("A new code was sent.");
+        codeRef.current?.focus();
+      } catch (resendError) {
+        if (resendError instanceof AuthError && resendError.retryAfter) {
+          setResendIn(resendError.retryAfter);
+        }
+        setError(authErrorMessage(resendError, "Couldn't resend the code. Try again."));
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     setPending({ ...pending, code: makeCode() });
     setCode("");
     setResendIn(RESEND_SECONDS);
@@ -622,7 +823,7 @@ export default function Login() {
   };
 
   const handleUsePreviewCode = () => {
-    if (!pending) return;
+    if (!pending?.code) return;
     clearFeedback();
     setCode(pending.code);
     codeRef.current?.focus();
@@ -650,6 +851,7 @@ export default function Login() {
 
   const handleSignOut = () => {
     clearSession();
+    applyTheme(undefined);
     setAccount(null);
     setMode("login");
     setStep("details");
@@ -760,7 +962,11 @@ export default function Login() {
               as <span className="mono">{account.email}</span>. Your profile is ready for free
               cloud models and chat backup.
             </p>
-            <p className="auth-done-note">This preview keeps the session in your browser only.</p>
+            <p className="auth-done-note">
+              {AUTH_ENABLED
+                ? "Your profile and settings sync to your account."
+                : "This preview keeps the session in your browser only."}
+            </p>
             <div className="auth-done-actions">
               <a className="button button-primary auth-submit" href={`${HOME_HREF}#download`}>
                 Get it for your device
@@ -781,7 +987,7 @@ export default function Login() {
             <header className="auth-card-head">
               <span className="auth-badge">
                 <IconLock width={10} height={10} />
-                preview
+                {AUTH_ENABLED && emailMode !== "preview" ? "account" : "preview"}
               </span>
               <h1>{heading}</h1>
               <p>{intro}</p>
@@ -913,16 +1119,26 @@ export default function Login() {
                   <button
                     type="submit"
                     className="button button-primary auth-submit"
-                    disabled={submitting}
+                    disabled={submitting || emailMode === "checking"}
                   >
-                    {submitting ? "Sending code…" : "Send code"}
+                    {emailMode === "checking"
+                      ? "Checking email…"
+                      : submitting
+                        ? "Sending code…"
+                        : "Send code"}
                   </button>
                 </form>
 
                 <p className="auth-note">
-                  {GOOGLE_CLIENT_ID || (GITHUB_CLIENT_ID && GITHUB_TOKEN_ENDPOINT)
-                    ? "Preview: codes show on screen and profiles stay in this browser. Google sign-in uses Google's popup; social sign-in stores only your name, email, and profile photo."
-                    : "Preview only: codes show on screen and profiles stay in this browser — nothing is sent anywhere."}
+                  {emailLive
+                    ? "We'll email you a 6-digit code. Your profile, photo, and theme sync to your account; Google and GitHub sign-in store no passwords."
+                    : emailMode === "checking"
+                      ? "Checking how email sign-in is set up…"
+                      : AUTH_ENABLED
+                        ? "Email delivery isn't connected yet, so codes show on screen in preview. Google and GitHub sign-in still work and sync your profile."
+                        : GOOGLE_CLIENT_ID || (GITHUB_CLIENT_ID && GITHUB_TOKEN_ENDPOINT)
+                          ? "Preview: codes show on screen and profiles stay in this browser. Google sign-in uses Google's popup; social sign-in stores only your name, email, and profile photo."
+                          : "Preview only: codes show on screen and profiles stay in this browser — nothing is sent anywhere."}
                 </p>
               </>
             ) : (
@@ -952,7 +1168,7 @@ export default function Login() {
                         : undefined
                     }
                     aria-describedby={
-                      pending
+                      pending && !emailLive
                         ? `${previewId}${error ? ` ${errorId}` : ""}`
                         : error
                           ? errorId
@@ -961,7 +1177,7 @@ export default function Login() {
                   />
                 </div>
 
-                {pending ? (
+                {!emailLive && pending?.code ? (
                   <div className="auth-preview-code" id={previewId}>
                     <span>
                       <strong>Preview</strong> — no email was sent. Code:{" "}
@@ -973,6 +1189,12 @@ export default function Login() {
                       Use code
                     </button>
                   </div>
+                ) : null}
+
+                {emailLive ? (
+                  <p className="auth-note auth-verify-note">
+                    The code expires in 10 minutes. Check spam if it doesn&apos;t arrive.
+                  </p>
                 ) : null}
 
                 {error ? (
@@ -1007,7 +1229,7 @@ export default function Login() {
                     type="button"
                     className="auth-text-button"
                     onClick={handleResend}
-                    disabled={resendIn > 0}
+                    disabled={resendIn > 0 || submitting}
                   >
                     {resendIn > 0 ? `Resend code in ${resendIn}s` : "Resend code"}
                   </button>

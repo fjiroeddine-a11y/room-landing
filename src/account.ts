@@ -1,9 +1,12 @@
+import type { ThemePreference } from "./theme";
+
 export type AccountProvider = "email" | "google" | "github";
 export type ModelSource = "cloud" | "ollama" | "own";
 
 export type AccountPreferences = {
   modelSource?: ModelSource;
   backupChats?: boolean;
+  theme?: ThemePreference;
 };
 
 export type Account = {
@@ -12,6 +15,8 @@ export type Account = {
   provider?: AccountProvider;
   /** Provider profile photo URL (Google picture or GitHub avatar). */
   avatar?: string;
+  /** User-imported profile photo, stored as a small data URL. */
+  customAvatar?: string;
   /** Set to false when the person prefers the default illustrated portrait. */
   showPhoto?: boolean;
   preferences?: AccountPreferences;
@@ -19,16 +24,23 @@ export type Account = {
 
 export const SESSION_KEY = "room:account";
 export const ACCOUNTS_KEY = "room:accounts";
+export const AUTH_SESSION_KEY = "room:auth-session";
+const MAX_AVATAR_LENGTH = 800000;
+const DATA_AVATAR_PATTERN = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 
 export function normalizeEmail(value: string) {
   return value.trim().toLowerCase();
 }
 
-/** Only allow https image URLs from providers; never render arbitrary URLs. */
+/**
+ * Only allow https image URLs or small raster data URLs (imported photos);
+ * never render arbitrary URLs or SVG.
+ */
 export function sanitizeAvatarUrl(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   const trimmed = value.trim();
-  if (!trimmed) return undefined;
+  if (!trimmed || trimmed.length > MAX_AVATAR_LENGTH) return undefined;
+  if (DATA_AVATAR_PATTERN.test(trimmed)) return trimmed;
   try {
     const url = new URL(trimmed);
     if (url.protocol !== "https:") return undefined;
@@ -38,10 +50,59 @@ export function sanitizeAvatarUrl(value: unknown): string | undefined {
   }
 }
 
-/** Photo to display for an account, respecting the settings toggle. */
+/** Imported photo takes precedence over a provider photo. */
 export function accountPhotoUrl(account: Account | null | undefined): string | null {
   if (!account || account.showPhoto === false) return null;
-  return sanitizeAvatarUrl(account.avatar) ?? null;
+  return sanitizeAvatarUrl(account.customAvatar) ?? sanitizeAvatarUrl(account.avatar) ?? null;
+}
+
+export function hasAccountPhoto(account: Account | null | undefined): boolean {
+  if (!account) return false;
+  return Boolean(sanitizeAvatarUrl(account.customAvatar) ?? sanitizeAvatarUrl(account.avatar));
+}
+
+export type AuthSession = { email: string; token: string };
+
+export function readAuthSession(): AuthSession | null {
+  try {
+    const raw = window.localStorage.getItem(AUTH_SESSION_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+    const email = (parsed as { email?: unknown }).email;
+    const token = (parsed as { token?: unknown }).token;
+    if (typeof email !== "string" || typeof token !== "string" || !token) return null;
+    return { email: normalizeEmail(email), token };
+  } catch {
+    return null;
+  }
+}
+
+export function saveAuthSession(email: string, token: string) {
+  try {
+    window.localStorage.setItem(
+      AUTH_SESSION_KEY,
+      JSON.stringify({ email: normalizeEmail(email), token }),
+    );
+  } catch {
+    // Without storage the session still works for this page view.
+  }
+}
+
+export function clearAuthSession() {
+  try {
+    window.localStorage.removeItem(AUTH_SESSION_KEY);
+  } catch {
+    // Nothing to clean up.
+  }
+}
+
+function notifyAccountChange() {
+  try {
+    window.dispatchEvent(new Event("room:account"));
+  } catch {
+    // Listeners are an enhancement only.
+  }
 }
 
 export function providerName(provider?: AccountProvider) {
@@ -102,6 +163,7 @@ export function persistAccount(next: Account): Account {
   } catch {
     // Ignore storage failures; the session still works for this tab.
   }
+  notifyAccountChange();
 
   return account;
 }
@@ -109,9 +171,11 @@ export function persistAccount(next: Account): Account {
 export function clearSession() {
   try {
     window.localStorage.removeItem(SESSION_KEY);
+    window.localStorage.removeItem(AUTH_SESSION_KEY);
   } catch {
     // Nothing to clean up.
   }
+  notifyAccountChange();
 }
 
 /** Remove the saved profile and its preferences from this browser. */
@@ -123,8 +187,10 @@ export function removeAccount(email: string) {
     const session = readSession();
     if (!session || normalizeEmail(session.email) === clean) {
       window.localStorage.removeItem(SESSION_KEY);
+      window.localStorage.removeItem(AUTH_SESSION_KEY);
     }
   } catch {
     // Nothing else to clean up.
   }
+  notifyAccountChange();
 }

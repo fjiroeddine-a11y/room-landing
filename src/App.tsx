@@ -9,6 +9,8 @@ import Privacy from "./components/Privacy";
 import ProfileDock from "./components/ProfileDock";
 import SiteFooter from "./components/SiteFooter";
 import SiteHeader from "./components/SiteHeader";
+import { syncAccountFromServer } from "./auth";
+import { watchStoredTheme } from "./themeSync";
 
 export default function App() {
   useEffect(() => {
@@ -16,6 +18,12 @@ export default function App() {
     document
       .querySelector('meta[name="description"]')
       ?.setAttribute("content", PAGE_DESCRIPTION);
+  }, []);
+
+  useEffect(() => watchStoredTheme(), []);
+
+  useEffect(() => {
+    void syncAccountFromServer();
   }, []);
 
   return (

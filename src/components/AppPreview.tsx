@@ -351,7 +351,7 @@ function Plant({ stage }: { stage: 1 | 2 | 3 }) {
           <circle cx="28.2" cy="18.9" r="3.4" fill="#e3b188" />
           <circle cx="21.3" cy="14.5" r="3.3" fill="#efc6a3" />
           <circle cx="26.7" cy="14.5" r="3.3" fill="#efc6a3" />
-          <circle cx="24" cy="17.7" r="4.1" fill="#e6b58c" />
+          <circle cx="24" cy="17.7" r="4.1" style={{ fill: "var(--accent)" }} />
           <circle cx="24" cy="17.6" r="1.9" fill="#3b2c1f" />
         </g>
       ) : null}

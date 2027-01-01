@@ -46,7 +46,7 @@ export function LogoMark({
       aria-hidden="true"
       focusable="false"
     >
-      <rect x="0.75" y="0.75" width="22.5" height="22.5" rx="6.6" fill="#1c1c20" />
+      <rect x="0.75" y="0.75" width="22.5" height="22.5" rx="6.6" style={{ fill: "var(--surface-high)" }} />
       <path
         d="M1 7.2C1 3.8 3.8 1 7.2 1h9.6C20.2 1 23 3.8 23 7.2v2.6C19.2 11.8 4.8 11.8 1 9.8V7.2Z"
         fill="rgba(255,255,255,0.055)"
@@ -64,11 +64,11 @@ export function LogoMark({
       <path
         d="M7.3 17.2V9.8c0-1.4 1.1-2.5 2.5-2.5h7"
         fill="none"
-        stroke="#f4f2ed"
+        style={{ stroke: "var(--text)" }}
         strokeWidth="1.65"
         strokeLinecap="round"
       />
-      <circle cx="16" cy="16" r="1.6" fill="#e6b58c" />
+      <circle cx="16" cy="16" r="1.6" style={{ fill: "var(--accent)" }} />
     </svg>
   );
 }

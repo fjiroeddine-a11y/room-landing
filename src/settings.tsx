@@ -6,6 +6,9 @@ import "./styles/base.css";
 import "./styles/login.css";
 import "./styles/settings.css";
 import Settings from "./components/Settings";
+import { applyStoredTheme } from "./themeSync";
+
+applyStoredTheme();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

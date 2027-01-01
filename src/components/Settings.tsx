@@ -1,15 +1,39 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
+import {
+  clearAuthSession,
   clearSession,
+  normalizeEmail,
   persistAccount,
   providerName,
+  readAuthSession,
   readSession,
   removeAccount,
   sanitizeAvatarUrl,
   type Account,
   type ModelSource,
 } from "../account";
+import {
+  AUTH_ENABLED,
+  AuthError,
+  serverProfileToAccount,
+  syncAccountFromServer,
+  updateAccount,
+} from "../auth";
+import { fileToAvatarDataUrl } from "../avatarUpload";
 import { APP_NAME, HOME_HREF, LOGIN_HREF } from "../config";
+import {
+  DEFAULT_THEME,
+  applyTheme,
+  sanitizeThemePreference,
+  type ThemePreference,
+} from "../theme";
+import ThemePicker from "./ThemePicker";
 import {
   IconCheck,
   IconHardDrive,
@@ -47,10 +71,20 @@ function initialModel(account: Account | null): ModelSource {
   return value === "ollama" || value === "own" ? value : "cloud";
 }
 
+function initialTheme(account: Account | null): ThemePreference {
+  return sanitizeThemePreference(account?.preferences?.theme) ?? DEFAULT_THEME;
+}
+
 function providerLabel(account: Account) {
   if (account.provider === "google") return "Google";
   if (account.provider === "github") return "GitHub";
-  return "Email";
+  return "Account";
+}
+
+function providerPhotoLabel(account: Account) {
+  if (account.provider === "google") return "Google";
+  if (account.provider === "github") return "GitHub";
+  return "account";
 }
 
 export default function Settings() {
@@ -58,15 +92,35 @@ export default function Settings() {
   const [account, setAccount] = useState<Account | null>(initial);
   const [name, setName] = useState(initial?.name ?? "");
   const [showPhoto, setShowPhoto] = useState(initial?.showPhoto !== false);
+  const [customAvatar, setCustomAvatar] = useState<string | undefined>(() =>
+    sanitizeAvatarUrl(initial?.customAvatar),
+  );
   const [modelSource, setModelSource] = useState<ModelSource>(() => initialModel(initial));
   const [backupChats, setBackupChats] = useState(
     initial?.preferences?.backupChats === true,
   );
+  const [theme, setTheme] = useState<ThemePreference>(() => initialTheme(initial));
   const [nameError, setNameError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [savedMessage, setSavedMessage] = useState("");
+  const [saving, setSaving] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const nameRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const editedRef = useRef(false);
+
+  const syncFieldsFromAccount = (next: Account) => {
+    setName(next.name ?? "");
+    setShowPhoto(next.showPhoto !== false);
+    setCustomAvatar(sanitizeAvatarUrl(next.customAvatar));
+    setModelSource(initialModel(next));
+    setBackupChats(next.preferences?.backupChats === true);
+    const nextTheme = initialTheme(next);
+    setTheme(nextTheme);
+    applyTheme(nextTheme);
+  };
 
   useEffect(() => {
     document.title = `${account ? "Settings" : "Log in"} — ${APP_NAME}`;
@@ -74,64 +128,164 @@ export default function Settings() {
       .querySelector('meta[name="description"]')
       ?.setAttribute(
         "content",
-        `Manage your ${APP_NAME} profile name, photo, and chat defaults.`,
+        `Manage your ${APP_NAME} profile name, photo, theme, and chat defaults.`,
       );
   }, [account]);
 
   useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+
+  useEffect(
+    () => () => {
+      applyTheme(readSession()?.preferences?.theme);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (!AUTH_ENABLED) return;
+    let cancelled = false;
+    void syncAccountFromServer().then((synced) => {
+      if (cancelled || !synced || editedRef.current) return;
+      setAccount(synced);
+      syncFieldsFromAccount(synced);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     const sync = () => {
       const session = readSession();
-      if (!session) {
-        setAccount(null);
-        return;
-      }
       setAccount(session);
     };
+    const onAccount = () => sync();
     window.addEventListener("storage", sync);
     window.addEventListener("focus", sync);
+    window.addEventListener("room:account", onAccount);
     return () => {
       window.removeEventListener("storage", sync);
       window.removeEventListener("focus", sync);
+      window.removeEventListener("room:account", onAccount);
     };
   }, []);
 
   const markChanged = () => {
-    setSaved(false);
+    editedRef.current = true;
+    setSavedMessage("");
   };
 
-  const handleSave = (event: FormEvent<HTMLFormElement>) => {
+  const handleSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!account) return;
+    if (!account || saving) return;
 
     const cleanName = name.trim().replace(/\s+/g, " ");
     if (!cleanName) {
       setNameError("Add a name so it knows what to call you.");
-      setSaved(false);
+      setSavedMessage("");
       nameRef.current?.focus();
       return;
     }
     if (cleanName.length > 60) {
       setNameError("Keep your name under 60 characters.");
-      setSaved(false);
+      setSavedMessage("");
       nameRef.current?.focus();
       return;
     }
 
+    const preferences = {
+      ...account.preferences,
+      modelSource,
+      backupChats,
+      theme,
+    };
     const next = persistAccount({
       ...account,
       name: cleanName,
       showPhoto,
-      preferences: {
-        ...account.preferences,
-        modelSource,
-        backupChats,
-      },
+      customAvatar,
+      preferences,
     });
 
     setAccount(next);
     setName(cleanName);
     setNameError(null);
-    setSaved(true);
+    setPhotoError(null);
+    editedRef.current = false;
+    setSavedMessage("Saved");
+
+    const auth = readAuthSession();
+    if (!AUTH_ENABLED || !auth || auth.email !== normalizeEmail(account.email)) {
+      setSaving(false);
+      return;
+    }
+
+    setSaving(true);
+    setSavedMessage("Saving…");
+    try {
+      const response = await updateAccount(auth.token, {
+        name: cleanName,
+        showPhoto,
+        customAvatar: customAvatar ?? null,
+        preferences,
+      });
+      const serverAccount = serverProfileToAccount({
+        ...response.profile,
+        email: normalizeEmail(response.profile.email || account.email),
+      });
+      const merged = persistAccount({
+        ...next,
+        ...serverAccount,
+        customAvatar: serverAccount.customAvatar,
+        preferences: serverAccount.preferences ?? preferences,
+      });
+      setAccount(merged);
+      const mergedTheme = initialTheme(merged);
+      if (mergedTheme.preset !== theme.preset || mergedTheme.custom !== theme.custom) {
+        setTheme(mergedTheme);
+        applyTheme(mergedTheme);
+      }
+      setSavedMessage("Saved");
+    } catch (saveError) {
+      if (saveError instanceof AuthError && saveError.code === "unauthorized") {
+        clearAuthSession();
+        setSavedMessage("Saved on this device — log in again to sync.");
+      } else {
+        setSavedMessage("Saved on this device — couldn't sync right now.");
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handlePhotoFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setPhotoError(null);
+    setUploadingPhoto(true);
+    try {
+      const dataUrl = await fileToAvatarDataUrl(file);
+      setCustomAvatar(dataUrl);
+      setShowPhoto(true);
+      markChanged();
+    } catch (uploadError) {
+      setPhotoError(
+        uploadError instanceof Error && uploadError.message
+          ? uploadError.message
+          : "Couldn't use that photo. Try another one.",
+      );
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const handleRemoveCustomPhoto = () => {
+    setCustomAvatar(undefined);
+    setPhotoError(null);
+    markChanged();
   };
 
   const handleSignOut = () => {
@@ -146,7 +300,16 @@ export default function Settings() {
   };
 
   const providerPhoto = account ? sanitizeAvatarUrl(account.avatar) : undefined;
-  const photoPreview = showPhoto && providerPhoto ? providerPhoto : null;
+  const importedPhoto = sanitizeAvatarUrl(customAvatar);
+  const activePhoto = importedPhoto ?? providerPhoto;
+  const photoPreview = showPhoto && activePhoto ? activePhoto : null;
+  const photoTitle = importedPhoto
+    ? "Custom photo"
+    : providerPhoto && account
+      ? account.provider === "email"
+        ? "Account photo"
+        : `${providerLabel(account)} profile`
+      : "Profile photo";
 
   return (
     <div className="login-page settings-page">
@@ -172,19 +335,20 @@ export default function Settings() {
           </span>
           <h2>Make it yours.</h2>
           <p>
-            Pick your name, photo, and what new chats start with. Everything is saved to this
-            profile in this browser.
+            {AUTH_ENABLED
+              ? "Pick your name, photo, theme, and what new chats start with. Saved to your profile and synced to your account."
+              : "Pick your name, photo, theme, and what new chats start with. Everything is saved to this profile in this browser."}
           </p>
         </div>
 
         <ul className="auth-points">
           <li>
             <IconHardDrive width={15} height={15} />
-            Settings stay on this device for now
+            {AUTH_ENABLED ? "Settings sync with your profile" : "Settings stay on this device for now"}
           </li>
           <li>
             <IconShield width={15} height={15} />
-            Your Google or GitHub photo follows your profile
+            Upload a photo or use your Google or GitHub one
           </li>
           <li>
             <IconKey width={15} height={15} />
@@ -203,10 +367,10 @@ export default function Settings() {
             <header className="settings-head">
               <span className="auth-badge">
                 <IconLock width={10} height={10} />
-                local preview
+                {AUTH_ENABLED ? "account" : "local preview"}
               </span>
               <h1>Settings</h1>
-              <p>Your profile and chat defaults for {APP_NAME}.</p>
+              <p>Your profile, theme, and chat defaults for {APP_NAME}.</p>
             </header>
 
             <form className="settings-form" onSubmit={handleSave} noValidate>
@@ -221,8 +385,49 @@ export default function Settings() {
                     <ProfileAvatar size={62} src={photoPreview} />
                   </div>
                   <div className="settings-photo-copy">
-                    <p className="settings-photo-title">{providerLabel(account)} profile</p>
-                    {providerPhoto ? (
+                    <p className="settings-photo-title">{photoTitle}</p>
+                    <div className="settings-photo-actions">
+                      <button
+                        type="button"
+                        className="settings-outline-button"
+                        onClick={() => fileRef.current?.click()}
+                        disabled={uploadingPhoto}
+                      >
+                        {uploadingPhoto
+                          ? "Reading photo…"
+                          : importedPhoto
+                            ? "Change photo"
+                            : "Upload photo"}
+                      </button>
+                      {importedPhoto ? (
+                        <button
+                          type="button"
+                          className="settings-text-button"
+                          onClick={handleRemoveCustomPhoto}
+                        >
+                          {providerPhoto ? "Use provider photo" : "Remove uploaded photo"}
+                        </button>
+                      ) : null}
+                      <input
+                        ref={fileRef}
+                        className="settings-file-input"
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        aria-label="Upload profile photo"
+                        onChange={handlePhotoFile}
+                      />
+                    </div>
+                    {photoError ? (
+                      <p className="auth-error settings-photo-error" role="alert">
+                        {photoError}
+                      </p>
+                    ) : (
+                      <p className="settings-hint settings-photo-hint">
+                        PNG, JPEG, or WebP, up to 8 MB. Cropped to a circle.
+                      </p>
+                    )}
+
+                    {activePhoto ? (
                       <label className="settings-switch">
                         <input
                           type="checkbox"
@@ -236,18 +441,21 @@ export default function Settings() {
                           <span />
                         </span>
                         <span className="settings-switch-label">
-                          Use my {providerLabel(account)} photo
+                          {importedPhoto
+                            ? "Show my uploaded photo"
+                            : account && account.provider === "email"
+                              ? "Use my account photo"
+                              : `Use my ${account ? providerLabel(account) : ""} photo`}
                         </span>
                       </label>
                     ) : account.provider === "google" || account.provider === "github" ? (
                       <p className="settings-hint">
-                        No photo saved yet. Sign out and sign back in to pull your{" "}
+                        No photo saved yet. Upload one, or sign out and sign back in to pull your{" "}
                         {providerLabel(account)} profile photo.
                       </p>
                     ) : (
                       <p className="settings-hint">
-                        Sign in with Google or GitHub to use your account photo. Email profiles
-                        use the default portrait.
+                        Upload a photo, or sign in with Google or GitHub to use your account photo.
                       </p>
                     )}
                   </div>
@@ -294,10 +502,30 @@ export default function Settings() {
                     className="settings-readonly"
                   />
                   <p className="settings-hint">
-                    Signed in with {providerName(account.provider)}. Changing your email needs
-                    the real account backend.
+                    Signed in with {providerName(account.provider)}. Used for sign-in and free
+                    cloud models.
                   </p>
                 </div>
+                {providerPhoto && importedPhoto ? (
+                  <p className="settings-hint settings-provider-note">
+                    Your {providerPhotoLabel(account)} photo stays saved and comes back if you
+                    remove the imported one.
+                  </p>
+                ) : null}
+              </section>
+
+              <section className="settings-section" aria-labelledby="settings-theme-title">
+                <div className="settings-section-head">
+                  <h2 id="settings-theme-title">Theme</h2>
+                  <p>Pick a preset or tune your own colors. The site previews it live.</p>
+                </div>
+                <ThemePicker
+                  value={theme}
+                  onChange={(nextTheme) => {
+                    setTheme(nextTheme);
+                    markChanged();
+                  }}
+                />
               </section>
 
               <section className="settings-section" aria-labelledby="settings-chat-title">
@@ -378,11 +606,15 @@ export default function Settings() {
               </section>
 
               <div className="settings-save-row">
-                <button type="submit" className="button button-primary settings-save">
-                  Save changes
+                <button
+                  type="submit"
+                  className="button button-primary settings-save"
+                  disabled={saving}
+                >
+                  {saving ? "Saving…" : "Save changes"}
                 </button>
                 <span className="settings-saved" role="status" aria-live="polite">
-                  {saved ? "Saved" : ""}
+                  {savedMessage}
                 </span>
               </div>
             </form>
@@ -390,7 +622,11 @@ export default function Settings() {
             <section className="settings-section settings-session" aria-labelledby="settings-session-title">
               <div className="settings-section-head">
                 <h2 id="settings-session-title">Session</h2>
-                <p>This preview keeps the session in your browser only.</p>
+                <p>
+                  {AUTH_ENABLED
+                    ? "Your profile and settings sync when you're signed in."
+                    : "This preview keeps the session in your browser only."}
+                </p>
               </div>
               <div className="settings-session-row">
                 <div>
@@ -410,7 +646,11 @@ export default function Settings() {
 
               {confirmingDelete ? (
                 <div className="settings-confirm" role="group" aria-label="Confirm delete profile">
-                  <p>Remove this profile and its preferences from this browser?</p>
+                  <p>
+                    {AUTH_ENABLED
+                      ? "Remove this profile from this browser? Your cloud account stays on the server."
+                      : "Remove this profile and its preferences from this browser?"}
+                  </p>
                   <div className="settings-confirm-actions">
                     <button
                       type="button"
@@ -447,7 +687,7 @@ export default function Settings() {
             </span>
             <h1>Settings need a profile.</h1>
             <p className="auth-done-copy">
-              Log in or create one to change your name, profile photo, and chat defaults.
+              Log in or create one to change your name, profile photo, theme, and chat defaults.
             </p>
             <div className="auth-done-actions">
               <a className="button button-primary auth-submit" href={LOGIN_HREF}>
@@ -463,7 +703,9 @@ export default function Settings() {
         <p className="auth-footnote">
           <IconLock width={11} height={11} />
           <span>
-            Settings live in this browser until the account backend exists.
+            {AUTH_ENABLED
+              ? "Profile, photo, theme, and defaults sync to your account."
+              : "Settings stay in this browser on this preview build."}
           </span>
         </p>
       </main>

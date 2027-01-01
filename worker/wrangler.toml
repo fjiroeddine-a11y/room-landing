@@ -5,9 +5,20 @@ compatibility_date = "2026-01-01"
 # Public browser client ID from the GitHub App settings page. Safe to keep here.
 [vars]
 GITHUB_CLIENT_ID = "Iv23li8ifMn4qjC55Iop"
+APP_NAME = "room"
+# Sender shown on verification emails. Must be a Resend-verified sender/domain.
+# The default onboarding@resend.dev only delivers to your own Resend account
+# address — replace it with something like "room <login@yourdomain.com>" before
+# opening sign-up to the public.
+EMAIL_FROM = "room <onboarding@resend.dev>"
 ALLOWED_ORIGINS = "https://fjiroeddine-a11y.github.io,http://localhost:5173"
 ALLOWED_REDIRECT_URIS = "https://fjiroeddine-a11y.github.io/room-landing/login.html,http://localhost:5173/login.html"
 
-# Never add GITHUB_CLIENT_SECRET here. Set it once with:
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "cbe31c2b0cb84311ba8ef97ad97d23a1"
+
+# Never add secrets here. Set them once with:
 #   npx wrangler secret put GITHUB_CLIENT_SECRET
-# For local testing, put it in worker/.dev.vars (git-ignored) instead.
+#   npx wrangler secret put RESEND_API_KEY
+# For local testing, put them in worker/.dev.vars (git-ignored) instead.

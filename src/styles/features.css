@@ -17,12 +17,12 @@
   background:
     linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.032) 0%,
-      rgba(255, 255, 255, 0.012) 32%,
-      rgba(255, 255, 255, 0) 100%
+      rgba(var(--fg-rgb), 0.032) 0%,
+      rgba(var(--fg-rgb), 0.012) 32%,
+      rgba(var(--fg-rgb), 0) 100%
     ),
-    #121215;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    var(--surface);
+  box-shadow: inset 0 1px 0 rgba(var(--fg-rgb), 0.035);
   overflow: hidden;
   transition:
     transform 0.45s var(--ease-out),
@@ -35,17 +35,17 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: radial-gradient(480px circle at 0% 0%, rgba(230, 181, 140, 0.06), transparent 55%);
+  background: radial-gradient(480px circle at 0% 0%, rgba(var(--accent-rgb), 0.06), transparent 55%);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.45s ease;
 }
 
 .feature-card:hover {
-  border-color: rgba(255, 255, 255, 0.135);
+  border-color: rgba(var(--fg-rgb), 0.135);
   transform: translateY(-2px);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    inset 0 1px 0 rgba(var(--fg-rgb), 0.05),
     0 26px 50px -30px rgba(0, 0, 0, 0.8);
 }
 
@@ -79,11 +79,11 @@
   width: 38px;
   height: 38px;
   margin-bottom: 22px;
-  border: 1px solid rgba(230, 181, 140, 0.15);
+  border: 1px solid rgba(var(--accent-rgb), 0.15);
   border-radius: 11px;
-  background: linear-gradient(180deg, rgba(230, 181, 140, 0.09), rgba(230, 181, 140, 0.035));
-  color: #ecc7a5;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.09), rgba(var(--accent-rgb), 0.035));
+  color: var(--accent-strong);
+  box-shadow: inset 0 1px 0 rgba(var(--fg-rgb), 0.06);
 }
 
 .feature-card h3 {
@@ -116,10 +116,10 @@
   width: 100%;
   max-width: 620px;
   padding: 16px 18px;
-  border: 1px solid rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(var(--fg-rgb), 0.055);
   border-radius: 16px;
-  background: rgba(8, 8, 10, 0.42);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
+  background: rgba(var(--bg-rgb), 0.42);
+  box-shadow: inset 0 1px 0 rgba(var(--fg-rgb), 0.025);
 }
 
 .mini-row {
@@ -144,16 +144,16 @@
 }
 
 .mini-bubble.room {
-  border: 1px solid rgba(230, 181, 140, 0.16);
+  border: 1px solid rgba(var(--accent-rgb), 0.16);
   border-radius: 13px 13px 13px 4px;
-  background: rgba(230, 181, 140, 0.09);
-  color: #f3e5d7;
+  background: rgba(var(--accent-rgb), 0.09);
+  color: var(--text-strong);
 }
 
 .mini-bubble.user {
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(var(--fg-rgb), 0.07);
   border-radius: 13px 13px 4px 13px;
-  background: #212125;
+  background: var(--surface-higher);
   color: var(--text);
 }
 
@@ -167,12 +167,12 @@
 
 /* Mini OS desktop (sandbox card) */
 .mini-os {
-  border: 1px solid rgba(255, 255, 255, 0.065);
+  border: 1px solid rgba(var(--fg-rgb), 0.065);
   border-radius: 14px;
-  background: #0a0a0c;
+  background: var(--bg-deep);
   overflow: hidden;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    inset 0 1px 0 rgba(var(--fg-rgb), 0.03),
     0 16px 30px -22px rgba(0, 0, 0, 0.8);
 }
 
@@ -182,8 +182,8 @@
   gap: 10px;
   height: 30px;
   padding: 0 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.055);
-  background: rgba(17, 17, 20, 0.85);
+  border-bottom: 1px solid rgba(var(--fg-rgb), 0.055);
+  background: rgba(var(--surface-rgb), 0.85);
   color: var(--text-3);
   font-family: var(--font-mono);
   font-size: 9.5px;
@@ -201,7 +201,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(var(--fg-rgb), 0.14);
 }
 
 .mini-os-title {
@@ -213,7 +213,7 @@
 
 .mini-os-ram {
   flex: none;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 9px;
 }
 
@@ -223,16 +223,16 @@
   padding: 14px 14px 34px;
   overflow: hidden;
   background:
-    radial-gradient(90% 70% at 78% 0%, rgba(230, 181, 140, 0.16), transparent 60%),
+    radial-gradient(90% 70% at 78% 0%, rgba(var(--accent-rgb), 0.16), transparent 60%),
     radial-gradient(80% 70% at 10% 100%, rgba(120, 140, 160, 0.12), transparent 60%),
-    linear-gradient(180deg, #15151a 0%, #0e0e12 100%);
+    linear-gradient(180deg, var(--surface-elevated) 0%, var(--bg-deep) 100%);
 }
 
 .mini-browser {
   width: 86%;
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(var(--fg-rgb), 0.07);
   border-radius: 9px;
-  background: #0c0c0e;
+  background: var(--bg-deep);
   box-shadow: 0 14px 26px -14px rgba(0, 0, 0, 0.9);
   overflow: hidden;
 }
@@ -243,8 +243,8 @@
   gap: 5px;
   height: 22px;
   padding: 0 8px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.055);
-  background: #141418;
+  border-bottom: 1px solid rgba(var(--fg-rgb), 0.055);
+  background: var(--surface-elevated);
   color: var(--text-3);
   font-family: var(--font-mono);
   font-size: 8px;
@@ -253,7 +253,7 @@
 }
 
 .mini-browser-bar svg {
-  color: var(--accent);
+  color: var(--accent-text);
   opacity: 0.85;
 }
 
@@ -305,7 +305,7 @@
   margin-top: 3px;
   padding: 2px 5px;
   border-radius: 3px;
-  background: rgba(230, 181, 140, 0.55);
+  background: rgba(var(--accent-rgb), 0.55);
   color: #241d16;
   font-family: Georgia, "Times New Roman", serif;
   font-size: 9.5px;
@@ -321,9 +321,9 @@
   align-items: center;
   gap: 7px;
   padding: 4px 7px;
-  border: 1px solid rgba(255, 255, 255, 0.065);
+  border: 1px solid rgba(var(--fg-rgb), 0.065);
   border-radius: 9px;
-  background: rgba(12, 12, 15, 0.7);
+  background: rgba(var(--bg-rgb), 0.7);
   transform: translateX(-50%);
 }
 
@@ -331,12 +331,12 @@
   width: 14px;
   height: 14px;
   border-radius: 4.5px;
-  background: linear-gradient(180deg, #2b2b32, #202026);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, var(--surface-higher), var(--surface-higher));
+  box-shadow: inset 0 1px 0 rgba(var(--fg-rgb), 0.07);
 }
 
 .mini-dock-icon--accent {
-  background: linear-gradient(180deg, rgba(230, 181, 140, 0.85), rgba(200, 150, 108, 0.8));
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.85), rgba(200, 150, 108, 0.8));
 }
 
 .mini-os-cursor {
@@ -394,7 +394,7 @@
 }
 
 .mini-time {
-  color: #70707b;
+  color: var(--text-4);
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: -0.01em;
@@ -404,10 +404,10 @@
 /* Shared mini panels (memory, idle, providers) */
 .mini-panel {
   padding: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(var(--fg-rgb), 0.06);
   border-radius: 14px;
-  background: rgba(9, 9, 11, 0.52);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
+  background: rgba(var(--bg-rgb), 0.52);
+  box-shadow: inset 0 1px 0 rgba(var(--fg-rgb), 0.025);
 }
 
 .mini-panel-head {
@@ -435,7 +435,7 @@
   justify-content: space-between;
   gap: 10px;
   padding: 8px 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.045);
+  border-top: 1px solid rgba(var(--fg-rgb), 0.045);
   color: var(--text-2);
   font-size: 12.5px;
   line-height: 1.45;
@@ -466,7 +466,7 @@
   height: 6px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 3px rgba(230, 181, 140, 0.1);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.1);
   animation: softPulse 2.8s ease-in-out infinite;
 }
 
@@ -476,7 +476,7 @@
   justify-content: space-between;
   gap: 10px;
   padding: 8px 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.045);
+  border-top: 1px solid rgba(var(--fg-rgb), 0.045);
   color: var(--text-2);
   font-size: 12.5px;
   line-height: 1.45;
@@ -496,7 +496,7 @@
 }
 
 .provider-row.is-selected {
-  background: rgba(255, 255, 255, 0.045);
+  background: rgba(var(--fg-rgb), 0.045);
   color: var(--text);
 }
 
@@ -505,12 +505,12 @@
   flex: none;
   width: 11px;
   height: 11px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(var(--fg-rgb), 0.22);
   border-radius: 50%;
 }
 
 .provider-row.is-selected .provider-radio {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
 }
 
 .provider-row.is-selected .provider-radio::after {
@@ -522,7 +522,7 @@
 }
 
 .provider-radio--local {
-  border-color: rgba(230, 181, 140, 0.5);
+  border-color: rgba(var(--accent-rgb), 0.5);
   border-style: dashed;
 }
 
@@ -541,5 +541,5 @@
 }
 
 .provider-meta--accent {
-  color: var(--accent);
+  color: var(--accent-text);
 }

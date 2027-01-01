@@ -23,7 +23,7 @@
 }
 
 .step-number {
-  color: var(--accent);
+  color: var(--accent-text);
   font-family: var(--font-mono);
   font-size: 11.5px;
   font-weight: 500;
@@ -34,7 +34,7 @@
 .step-line {
   flex: 1;
   height: 1px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.035));
+  background: linear-gradient(90deg, rgba(var(--fg-rgb), 0.17), rgba(var(--fg-rgb), 0.035));
 }
 
 .step h3 {
@@ -67,13 +67,13 @@
   border-radius: 22px;
   background: var(--border);
   overflow: hidden;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 1px 0 rgba(var(--fg-rgb), 0.03);
 }
 
 .privacy-item {
   min-width: 0;
   padding: 26px 24px 28px;
-  background: linear-gradient(180deg, #141417 0%, #111113 100%);
+  background: linear-gradient(180deg, var(--surface-elevated) 0%, var(--surface) 100%);
 }
 
 .privacy-icon {
@@ -82,10 +82,10 @@
   width: 36px;
   height: 36px;
   margin-bottom: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.075);
+  border: 1px solid rgba(var(--fg-rgb), 0.075);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.03);
-  color: #dcb999;
+  background: rgba(var(--fg-rgb), 0.03);
+  color: var(--accent-text);
 }
 
 .privacy-item h3 {
@@ -162,7 +162,7 @@
 }
 
 .faq-item summary:hover {
-  color: #ffffff;
+  color: var(--text-strong);
 }
 
 .faq-icon {
@@ -170,9 +170,9 @@
   flex: none;
   width: 22px;
   height: 22px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(var(--fg-rgb), 0.09);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(var(--fg-rgb), 0.03);
   transition:
     background-color 0.25s ease,
     border-color 0.25s ease;
@@ -200,8 +200,8 @@
 }
 
 .faq-item[open] .faq-icon {
-  border-color: rgba(230, 181, 140, 0.3);
-  background: rgba(230, 181, 140, 0.1);
+  border-color: rgba(var(--accent-rgb), 0.3);
+  background: rgba(var(--accent-rgb), 0.1);
 }
 
 .faq-item[open] .faq-icon::before,
@@ -247,10 +247,10 @@
   padding: 62px 56px 44px;
   border: 1px solid var(--border);
   border-radius: 28px;
-  background: linear-gradient(180deg, #151518 0%, #101012 100%);
+  background: linear-gradient(180deg, var(--surface-elevated) 0%, var(--bg) 100%);
   overflow: hidden;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.045),
+    inset 0 1px 0 rgba(var(--fg-rgb), 0.045),
     0 40px 80px -50px rgba(0, 0, 0, 0.8);
 }
 
@@ -262,8 +262,8 @@
   height: 500px;
   background: radial-gradient(
     ellipse at center,
-    rgba(230, 181, 140, 0.16) 0%,
-    rgba(230, 181, 140, 0.05) 40%,
+    rgba(var(--accent-rgb), 0.16) 0%,
+    rgba(var(--accent-rgb), 0.05) 40%,
     transparent 68%
   );
   filter: blur(8px);
@@ -291,11 +291,11 @@
   flex-direction: column;
   min-height: 312px;
   padding: 22px;
-  border: 1px solid rgba(255, 255, 255, 0.085);
+  border: 1px solid rgba(var(--fg-rgb), 0.085);
   border-radius: 20px;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0.012) 100%),
-    #151518;
+    linear-gradient(180deg, rgba(var(--fg-rgb), 0.035) 0%, rgba(var(--fg-rgb), 0.012) 100%),
+    var(--surface-elevated);
   color: inherit;
   transition:
     transform 0.4s var(--ease-out),
@@ -305,25 +305,25 @@
 }
 
 .download-card--primary {
-  border-color: rgba(230, 181, 140, 0.24);
+  border-color: rgba(var(--accent-rgb), 0.24);
   background:
     linear-gradient(
       180deg,
-      rgba(230, 181, 140, 0.08) 0%,
-      rgba(230, 181, 140, 0.02) 48%,
-      rgba(255, 255, 255, 0.012) 100%
+      rgba(var(--accent-rgb), 0.08) 0%,
+      rgba(var(--accent-rgb), 0.02) 48%,
+      rgba(var(--fg-rgb), 0.012) 100%
     ),
-    #17171a;
+    var(--surface-high);
 }
 
 .download-card:hover {
-  border-color: rgba(255, 255, 255, 0.17);
+  border-color: rgba(var(--fg-rgb), 0.17);
   transform: translateY(-2px);
   box-shadow: 0 26px 48px -32px rgba(0, 0, 0, 0.9);
 }
 
 .download-card--primary:hover {
-  border-color: rgba(230, 181, 140, 0.4);
+  border-color: rgba(var(--accent-rgb), 0.4);
 }
 
 .download-card-top {
@@ -338,16 +338,16 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(var(--fg-rgb), 0.08);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.035);
+  background: rgba(var(--fg-rgb), 0.035);
   color: var(--text);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 1px 0 rgba(var(--fg-rgb), 0.04);
 }
 
 .download-card--primary .download-icon {
-  border-color: rgba(230, 181, 140, 0.2);
-  background: rgba(230, 181, 140, 0.08);
+  border-color: rgba(var(--accent-rgb), 0.2);
+  background: rgba(var(--accent-rgb), 0.08);
   color: var(--accent-strong);
 }
 
@@ -356,10 +356,10 @@
   align-items: center;
   height: 24px;
   padding: 0 9px;
-  border: 1px solid rgba(230, 181, 140, 0.18);
+  border: 1px solid rgba(var(--accent-rgb), 0.18);
   border-radius: 999px;
-  background: rgba(230, 181, 140, 0.09);
-  color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.09);
+  color: var(--accent-text);
   font-size: 10.5px;
   font-weight: 520;
   letter-spacing: -0.005em;
@@ -367,8 +367,8 @@
 }
 
 .download-badge--muted {
-  border-color: rgba(255, 255, 255, 0.075);
-  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(var(--fg-rgb), 0.075);
+  background: rgba(var(--fg-rgb), 0.03);
   color: var(--text-3);
 }
 
@@ -379,7 +379,7 @@
 .download-format {
   display: block;
   margin-bottom: 8px;
-  color: var(--accent);
+  color: var(--accent-text);
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: -0.01em;
@@ -434,7 +434,7 @@
   padding: 0 14px;
   border-radius: 999px;
   background: var(--text);
-  color: #111113;
+  color: var(--bg);
   font-size: 13px;
   font-weight: 580;
   letter-spacing: -0.01em;
@@ -449,8 +449,12 @@
 }
 
 .download-card:hover .download-cta {
-  background: #ffffff;
+  background: var(--text-strong);
   transform: translateY(-1px);
+}
+
+.download-card--primary:hover .download-cta {
+  background: var(--accent-strong);
 }
 
 .download-card--primary:hover .download-cta {
@@ -471,13 +475,13 @@
 }
 
 .download-card.is-pending:hover {
-  border-color: rgba(255, 255, 255, 0.085);
+  border-color: rgba(var(--fg-rgb), 0.085);
   box-shadow: none;
   transform: none;
 }
 
 .download-card--primary.is-pending:hover {
-  border-color: rgba(230, 181, 140, 0.24);
+  border-color: rgba(var(--accent-rgb), 0.24);
 }
 
 .download-pending-tag {
@@ -487,9 +491,9 @@
   height: 26px;
   margin-left: auto;
   padding: 0 10px;
-  border: 1px solid rgba(255, 255, 255, 0.075);
+  border: 1px solid rgba(var(--fg-rgb), 0.075);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(var(--fg-rgb), 0.03);
   color: var(--text-3);
   font-family: var(--font-mono);
   font-size: 9.5px;
@@ -498,9 +502,9 @@
 }
 
 .download-card--primary .download-pending-tag {
-  border-color: rgba(230, 181, 140, 0.18);
-  background: rgba(230, 181, 140, 0.07);
-  color: var(--accent);
+  border-color: rgba(var(--accent-rgb), 0.18);
+  background: rgba(var(--accent-rgb), 0.07);
+  color: var(--accent-text);
 }
 
 .download-notice {
@@ -512,7 +516,7 @@
   padding: 12px 18px;
   border: 1px solid var(--border-soft);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.018);
+  background: rgba(var(--fg-rgb), 0.018);
   color: var(--text-2);
   font-size: 13px;
   line-height: 1.55;
@@ -527,19 +531,19 @@
   height: 6px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 3px rgba(230, 181, 140, 0.1);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.1);
 }
 
 .download-notice a {
   color: var(--text);
   text-decoration: underline;
-  text-decoration-color: rgba(255, 255, 255, 0.28);
+  text-decoration-color: rgba(var(--fg-rgb), 0.28);
   text-underline-offset: 3px;
 }
 
 .download-notice a:hover {
-  color: var(--accent);
-  text-decoration-color: rgba(230, 181, 140, 0.5);
+  color: var(--accent-text);
+  text-decoration-color: rgba(var(--accent-rgb), 0.5);
 }
 
 .download-specs {
@@ -576,7 +580,7 @@
   gap: 4px;
   color: var(--text-2);
   text-decoration: underline;
-  text-decoration-color: rgba(255, 255, 255, 0.22);
+  text-decoration-color: rgba(var(--fg-rgb), 0.22);
   text-underline-offset: 3px;
   transition:
     color 0.2s ease,
@@ -595,7 +599,7 @@
   /* Extra bottom room keeps the floating profile avatar clear of the footer text. */
   padding: 52px 0 76px;
   border-top: 1px solid var(--border-soft);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.012), transparent 40%);
+  background: linear-gradient(180deg, rgba(var(--fg-rgb), 0.012), transparent 40%);
 }
 
 .footer-main {
