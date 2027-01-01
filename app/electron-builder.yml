@@ -1,0 +1,46 @@
+# Packaging for room v0.1.0 — Linux AppImage + Windows NSIS installer.
+# Artifact names must match LINKS in the landing site's src/config.ts:
+#   room_<version>_linux_amd64.AppImage / room_<version>_windows_x64.exe
+appId: io.github.fjiroeddine-a11y.room
+productName: room
+copyright: Copyright © 2027
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**
+  - dist-electron/**
+asar: true
+npmRebuild: false
+# Everything the app needs is bundled by Vite/esbuild; no runtime node_modules.
+nodeGypRebuild: false
+
+linux:
+  executableName: room
+  category: Utility
+  target:
+    - target: AppImage
+      arch: [x64]
+  artifactName: room_${version}_linux_amd64.AppImage
+
+win:
+  executableName: room
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: room_${version}_windows_x64.exe
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+
+# Built on a Mac later; kept here so the config is complete.
+mac:
+  category: public.app-category.productivity
+  target:
+    - target: dmg
+      arch: [universal]
+  artifactName: room_${version}_macos_universal.dmg

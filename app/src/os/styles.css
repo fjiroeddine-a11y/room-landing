@@ -1,0 +1,154 @@
+/* room OS — the companion's own sandboxed computer view.
+Warm charcoal / apricot, no gradients. */
+
+/* ── Root & body ─────────────────────────────────────────── */
+
+body {
+  margin: 0;
+  background: #0d0d0f;
+  color: #f4f2ed;
+  font: 14px "Inter Variable", "Inter", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Garden overlay ──────────────────────────────────────── */
+
+.os-garden {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  width: 80px;
+  height: 80px;
+  background: #161619;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  z-index: 10;
+  color: #a1a1aa;
+}
+
+/* ── Activity pane ───────────────────────────────────────── */
+
+.os-activity {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  width: 200px;
+  max-height: 120px;
+  overflow-y: auto;
+  background: #161619;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 10px;
+  font-size: 11px;
+  color: #71717a;
+  z-index: 10;
+}
+
+.os-activity div {
+  margin: 3px 0;
+  display: flex;
+  gap: 4px;
+  align-items: baseline;
+}
+
+.os-activity .kind {
+  color: #a1a1aa;
+  font-size: 11px;
+}
+
+.os-activity .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+/* ── Reader pane ─────────────────────────────────────────── */
+
+.os-reader {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 300px;
+  max-height: 60px;
+  overflow: auto;
+  background: #161619;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 10px;
+  font-size: 11px;
+  color: #71717a;
+  z-index: 10;
+}
+
+.os-reader p {
+  margin: 0;
+}
+
+/* ── Model status banner ─────────────────────────────────── */
+
+.os-model-banner {
+  position: absolute;
+  bottom: 80px;
+  left: 20px;
+  background: #161619;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 11px;
+  color: #71717a;
+  z-index: 10;
+}
+
+/* ── Web address input wrapper ───────────────────────────── */
+
+.os-input-wrapper {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  background: #161619;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 8px 10px;
+  z-index: 10;
+}
+
+.os-input-wrapper input {
+  background: transparent;
+  border: none;
+  color: #f4f2ed;
+  font-size: 12px;
+  font-family: inherit;
+  outline: none;
+  width: calc(100% - 130px);
+}
+
+/* ── The webview itself ──────────────────────────────────── */
+
+.webview-os {
+  position: fixed;
+  inset: 0;
+  background: #0d0d0f;
+  border: none;
+  z-index: 1;
+  display: block;
+}
+
+/* ── Scrollbar ───────────────────────────────────────────── */
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.16);
+}

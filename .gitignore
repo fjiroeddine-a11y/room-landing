@@ -5,3 +5,9 @@ dist-ssr
 .DS_Store
 *.tsbuildinfo
 .dev.vars
+app/node_modules
+app/dist
+app/dist-electron
+app/release
+*.tsbuildinfo
+.DS_Store
