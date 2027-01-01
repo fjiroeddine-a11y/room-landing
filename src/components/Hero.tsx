@@ -1,4 +1,4 @@
-import { APP_NAME, APP_VERSION, DOWNLOADS } from "../config";
+import { APP_NAME, APP_VERSION, DOWNLOADS, DOWNLOADS_AVAILABLE } from "../config";
 import AppPreview from "./AppPreview";
 import { IconArrowDown } from "./Icons";
 
@@ -33,8 +33,10 @@ export default function Hero() {
           <div className="hero-actions">
             <a className="button button-primary" href="#download">
               <IconArrowDown width={17} height={17} />
-              <span>Download for Linux</span>
-              <span className="button-tag">{DOWNLOADS.deb.format}</span>
+              <span>{DOWNLOADS_AVAILABLE ? "Download for Linux" : "Linux builds coming soon"}</span>
+              {DOWNLOADS_AVAILABLE ? (
+                <span className="button-tag">{DOWNLOADS.deb.format}</span>
+              ) : null}
             </a>
           </div>
 
@@ -47,7 +49,7 @@ export default function Hero() {
             <span className="meta-sep" aria-hidden="true">
               ·
             </span>
-            <span>{DOWNLOADS.deb.size}</span>
+            <span>{DOWNLOADS_AVAILABLE ? DOWNLOADS.deb.size : "First builds in progress"}</span>
             <span className="meta-sep" aria-hidden="true">
               ·
             </span>

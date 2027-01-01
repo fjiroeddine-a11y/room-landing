@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { APP_NAME, APP_VERSION, DOWNLOADS, LINKS } from "../config";
+import { APP_NAME, APP_VERSION, DOWNLOADS, DOWNLOADS_AVAILABLE, LINKS } from "../config";
 import {
   IconArrowDown,
   IconArrowUpRight,
@@ -16,6 +16,33 @@ const INSTALL_TOKENS = LINKS.install.split(" ");
 const INSTALL_LEAD = INSTALL_TOKENS.slice(0, 2).join(" ");
 const [INSTALL_URL = "", ...INSTALL_TAIL] = INSTALL_TOKENS.slice(2);
 const INSTALL_PIPE = INSTALL_TAIL.join(" ");
+
+const CARDS = [
+  {
+    key: "deb",
+    primary: true,
+    badge: "Recommended",
+    badgeClass: "download-badge",
+    Icon: IconPackage,
+    title: "Pop!_OS & Ubuntu",
+    copy: "Installs like a native app. Built for Pop!_OS 22.04+ and Ubuntu 24.04+ on x86_64.",
+    format: DOWNLOADS.deb.format,
+    meta: `v${APP_VERSION} · ${DOWNLOADS.deb.arch} · ${DOWNLOADS.deb.size}`,
+    href: LINKS.deb,
+  },
+  {
+    key: "appimage",
+    primary: false,
+    badge: "Portable",
+    badgeClass: "download-badge download-badge--muted",
+    Icon: IconDisc,
+    title: "Any Linux distro",
+    copy: "One portable file. Make it executable, run it, and it's home. Nothing to install.",
+    format: DOWNLOADS.appImage.format,
+    meta: `v${APP_VERSION} · ${DOWNLOADS.appImage.arch} · ${DOWNLOADS.appImage.size}`,
+    href: LINKS.appImage,
+  },
+] as const;
 
 async function writeToClipboard(text: string): Promise<boolean> {
   if (navigator.clipboard?.writeText) {
@@ -81,107 +108,107 @@ export default function Download() {
           </div>
 
           <div className="download-grid">
-            <a
-              className="download-card download-card--primary"
-              href={LINKS.deb}
-            >
-              <div className="download-card-top">
-                <span className="download-icon">
-                  <IconPackage width={20} height={20} />
-                </span>
-                <span className="download-badge">Recommended</span>
-              </div>
+            {CARDS.map((card) => {
+              const CardIcon = card.Icon;
+              const className = `download-card${card.primary ? " download-card--primary" : ""}${
+                DOWNLOADS_AVAILABLE ? "" : " is-pending"
+              }`;
+              const inner = (
+                <>
+                  <div className="download-card-top">
+                    <span className="download-icon">
+                      <CardIcon width={20} height={20} />
+                    </span>
+                    <span className={card.badgeClass}>{card.badge}</span>
+                  </div>
 
-              <div className="download-card-main">
-                <span className="download-format mono">{DOWNLOADS.deb.format}</span>
-                <h3>Pop!_OS &amp; Ubuntu</h3>
-                <p>
-                  Installs like a native app. Built for Pop!_OS 22.04+ and Ubuntu 24.04+ on
-                  x86_64.
-                </p>
-              </div>
+                  <div className="download-card-main">
+                    <span
+                      className={`download-format${
+                        card.primary ? "" : " download-format--muted"
+                      } mono`}
+                    >
+                      {card.format}
+                    </span>
+                    <h3>{card.title}</h3>
+                    <p>{card.copy}</p>
+                  </div>
 
-              <div className="download-card-foot">
-                <span className="download-meta mono">
-                  v{APP_VERSION} · {DOWNLOADS.deb.arch} · {DOWNLOADS.deb.size}
-                </span>
-                <span className="download-cta">
-                  Download
-                  <IconArrowDown width={15} height={15} />
-                </span>
-              </div>
-            </a>
+                  <div className="download-card-foot">
+                    <span className="download-meta mono">{card.meta}</span>
+                    {DOWNLOADS_AVAILABLE ? (
+                      <span className="download-cta">
+                        Download
+                        <IconArrowDown width={15} height={15} />
+                      </span>
+                    ) : (
+                      <span className="download-pending-tag">Coming soon</span>
+                    )}
+                  </div>
+                </>
+              );
 
-            <a
-              className="download-card"
-              href={LINKS.appImage}
-            >
-              <div className="download-card-top">
-                <span className="download-icon">
-                  <IconDisc width={20} height={20} />
-                </span>
-                <span className="download-badge download-badge--muted">Portable</span>
-              </div>
-
-              <div className="download-card-main">
-                <span className="download-format download-format--muted mono">
-                  {DOWNLOADS.appImage.format}
-                </span>
-                <h3>Any Linux distro</h3>
-                <p>
-                  One portable file. Make it executable, run it, and it&apos;s home. Nothing to
-                  install.
-                </p>
-              </div>
-
-              <div className="download-card-foot">
-                <span className="download-meta mono">
-                  v{APP_VERSION} · {DOWNLOADS.appImage.arch} · {DOWNLOADS.appImage.size}
-                </span>
-                <span className="download-cta">
-                  Download
-                  <IconArrowDown width={15} height={15} />
-                </span>
-              </div>
-            </a>
+              return DOWNLOADS_AVAILABLE ? (
+                <a key={card.key} className={className} href={card.href}>
+                  {inner}
+                </a>
+              ) : (
+                <div key={card.key} className={className}>
+                  {inner}
+                </div>
+              );
+            })}
           </div>
 
-          <div className="install-wrap">
-            <div className="install-caption">
-              <IconTerminal width={15} height={15} />
-              <span>Or install with one line</span>
+          {DOWNLOADS_AVAILABLE ? (
+            <div className="install-wrap">
+              <div className="install-caption">
+                <IconTerminal width={15} height={15} />
+                <span>Or install with one line</span>
+              </div>
+              <div className="install-bar">
+                <span className="install-prompt mono" aria-hidden="true">
+                  $
+                </span>
+                <code>
+                  <span className="install-line">{INSTALL_LEAD}</span>{" "}
+                  <span className="install-line">
+                    {INSTALL_URL}
+                    {INSTALL_PIPE ? (
+                      <>
+                        {" "}
+                        <span className="install-pipe">{INSTALL_PIPE}</span>
+                      </>
+                    ) : null}
+                  </span>
+                </code>
+                <button
+                  type="button"
+                  className={`copy-button${copied ? " is-copied" : ""}`}
+                  onClick={handleCopy}
+                  aria-label="Copy install command to clipboard"
+                >
+                  {copied ? (
+                    <IconCheck width={15} height={15} />
+                  ) : (
+                    <IconCopy width={15} height={15} />
+                  )}
+                  <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+                </button>
+              </div>
             </div>
-            <div className="install-bar">
-              <span className="install-prompt mono" aria-hidden="true">
-                $
+          ) : (
+            <p className="download-notice">
+              <span className="download-notice-dot" aria-hidden="true" />
+              <span>
+                First Linux builds aren&apos;t published yet. They&apos;ll land on{" "}
+                <a href={LINKS.releases} target="_blank" rel="noreferrer">
+                  GitHub Releases
+                </a>{" "}
+                when they&apos;re ready.
               </span>
-              <code>
-                <span className="install-line">{INSTALL_LEAD}</span>{" "}
-                <span className="install-line">
-                  {INSTALL_URL}
-                  {INSTALL_PIPE ? (
-                    <>
-                      {" "}
-                      <span className="install-pipe">{INSTALL_PIPE}</span>
-                    </>
-                  ) : null}
-                </span>
-              </code>
-              <button
-                type="button"
-                className={`copy-button${copied ? " is-copied" : ""}`}
-                onClick={handleCopy}
-                aria-label="Copy install command to clipboard"
-              >
-                {copied ? (
-                  <IconCheck width={15} height={15} />
-                ) : (
-                  <IconCopy width={15} height={15} />
-                )}
-                <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
-              </button>
-            </div>
-          </div>
+            </p>
+          )}
 
           <p className="download-specs">
             <span>x86_64 Linux</span>

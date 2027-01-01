@@ -46,12 +46,15 @@ This repo is a static site, so there is no auth server:
 
 1. Go to the [Google Cloud Console](https://console.cloud.google.com/) → **Google Auth Platform** (or **APIs & Services → Credentials**) and create a project if you don't have one.
 2. Open **Clients → Create client** (or "Create credentials → OAuth client ID") and pick **Web application**. If Google asks, configure the consent screen first (External is fine; add yourself as a test user while the app is in testing).
-3. Under **Authorized JavaScript origins** add every origin you'll load the site from — scheme + host only, no path:
+3. Under **Authorized JavaScript origins** add every origin you'll load the site from — scheme + host, **no trailing slash and no path** (so for the Pages project site use `https://fjiroeddine-a11y.github.io`, *not* `.../room-landing/`):
    - `http://localhost:5173` (local `npm run dev`)
+   - `http://localhost:4173` (optional: local `npm run preview`)
    - `https://fjiroeddine-a11y.github.io` (GitHub Pages)
    - your custom domain too, if you add one later
-4. Create the client and copy the **Client ID** (ends in `.apps.googleusercontent.com`). Ignore the client secret — never put it in this repo.
-5. Copy `.env.example` to `.env.local` and paste the ID:
+   - **Leave "Authorized redirect URIs" empty.** The Google button uses a JavaScript popup (token flow), not a redirect, so it only needs JavaScript origins. There is no redirect URL to find or invent. Origin matching is exact: `http://localhost:5173` and `http://127.0.0.1:5173` are different origins, and `file://` won't work at all — serve the site over http(s).
+4. On the **OAuth consent screen / Audience** page, choose **External**; while the app's publishing status is **Testing**, add your own Google account under **Test users** (or publish the app; basic `openid email profile` scopes don't need verification). If you see `origin_mismatch` / "Access blocked" in the popup, the browser origin isn't listed in step 3 yet — save the change and wait a minute before retrying.
+5. Create the client and copy the **Client ID** (ends in `.apps.googleusercontent.com`). Ignore the client secret — never put it in this repo.
+6. Copy `.env.example` to `.env.local` and paste the ID:
 
    ```bash
    cp .env.example .env.local
@@ -59,9 +62,9 @@ This repo is a static site, so there is no auth server:
    # VITE_GOOGLE_CLIENT_ID=1234567890-abc.apps.googleusercontent.com
    ```
 
-6. Rebuild and redeploy. `.env.local` is git-ignored but Vite reads it during `npm run build`, so the client ID is baked into the build. Without it, the Google button shows a friendly "not connected yet" notice instead.
+7. Rebuild and redeploy. `.env.local` is git-ignored but Vite reads it during `npm run build`, so the client ID is baked into the build. Without it, the Google button shows a friendly "not connected yet" notice instead.
 
-Common Google errors: `redirect_uri_mismatch` / "origin not allowed" means the origin in step 3 doesn't match the browser address (check `http://` vs `https://`, port, and no trailing slash); a blocked popup is a browser setting. Because the token is only used in the browser, a production app should verify Google ID tokens on a server — do that when you add one.
+Common Google errors: `origin_mismatch` / "Access blocked" means the origin in step 3 doesn't match the browser address (check `http://` vs `https://`, port, no trailing slash, and whether you used `localhost` or `127.0.0.1`); a blocked popup is a browser setting. Because the token is only used in the browser, a production app should verify Google ID tokens on a server — do that when you add one.
 
 ## Repo, hosting, and releases
 
@@ -77,8 +80,8 @@ cd /tmp/room-gh-pages && git init -q -b gh-pages && git add -A \
   && git -c user.name="fjiroeddine-a11y" -c user.email="fjiroeddine@gmail.com" commit -q -m "Deploy site" \
   && git push -q --force https://github.com/fjiroeddine-a11y/room-landing.git gh-pages
 ```
-- Download links are built as `https://github.com/fjiroeddine-a11y/room-landing/releases/download/v<version>/<slug>_<version>_amd64.deb` (and `.AppImage`). Until you attach those exact files to a GitHub Release with tag `v0.1.0`, clicking Download shows GitHub's **404 — Page not found**. The site isn't broken; the release asset doesn't exist yet.
-- To publish the real builds, upload them to a Release (filename must match; if your filenames differ, edit `LINKS` in `src/config.ts`):
+- Download links are built as `https://github.com/fjiroeddine-a11y/room-landing/releases/download/v<version>/<slug>_<version>_amd64.deb` (and `.AppImage`). Until you attach those exact files to a GitHub Release with tag `v0.1.0`, clicking a download link would show GitHub's **404 — Page not found**. To avoid that, `DOWNLOADS_AVAILABLE` in `src/config.ts` defaults to `false`: the cards say **Coming soon**, the one-line install bar is hidden, and a notice links to GitHub Releases. Set `DOWNLOADS_AVAILABLE = true` only after the assets are uploaded, then rebuild and redeploy.
+- To publish the real builds, upload them to a Release (filename must match; if your filenames differ, edit `LINKS` in `src/config.ts`), then flip `DOWNLOADS_AVAILABLE` to `true`:
 
   ```bash
   gh release create v0.1.0 \

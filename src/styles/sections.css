@@ -463,6 +463,83 @@
   transform: translateY(1.5px);
 }
 
+/* Pending state — before binaries are published to GitHub Releases */
+.download-card.is-pending {
+  cursor: default;
+}
+
+.download-card.is-pending:hover {
+  border-color: rgba(255, 255, 255, 0.085);
+  box-shadow: none;
+  transform: none;
+}
+
+.download-card--primary.is-pending:hover {
+  border-color: rgba(230, 181, 140, 0.24);
+}
+
+.download-pending-tag {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 28px;
+  margin-left: auto;
+  padding: 0 11px;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.download-card--primary .download-pending-tag {
+  border-color: rgba(230, 181, 140, 0.18);
+  background: rgba(230, 181, 140, 0.07);
+  color: var(--accent);
+}
+
+.download-notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 20px;
+  padding: 12px 18px;
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.018);
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.55;
+  letter-spacing: -0.005em;
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.download-notice-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(230, 181, 140, 0.1);
+}
+
+.download-notice a {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.28);
+  text-underline-offset: 3px;
+}
+
+.download-notice a:hover {
+  color: var(--accent);
+  text-decoration-color: rgba(230, 181, 140, 0.5);
+}
+
 .install-wrap {
   margin-top: 22px;
 }

@@ -50,6 +50,11 @@ export const DOWNLOADS = {
   },
 } as const;
 
+// Flip to true only after room_<APP_VERSION>_amd64.deb and .AppImage are uploaded
+// to the v<APP_VERSION> GitHub Release. While false, the site shows "Coming soon"
+// instead of download links that would 404.
+export const DOWNLOADS_AVAILABLE = false;
+
 export const NAV_ITEMS = [
   { label: "Overview", href: "#overview", id: "overview" },
   { label: "How it works", href: "#how-it-works", id: "how-it-works" },
