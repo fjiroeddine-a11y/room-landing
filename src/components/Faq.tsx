@@ -1,7 +1,15 @@
 const QUESTIONS = [
   {
     q: "Is any of it sent to the cloud?",
-    a: "No. Chats, memories, and settings live in a folder on your drive. The only traffic is to the model provider you choose — or none at all with Ollama.",
+    a: "Only the prompt itself, and only for the model you're talking to. Chats, memories, and settings stay in a folder on your drive. Choose Ollama and nothing leaves your machine at all.",
+  },
+  {
+    q: "What if I don't have an API key?",
+    a: "You can still use it. Pick a free cloud model hosted by us — no key and no account required — or run a local model with Ollama. Free cloud has fair-use limits; add your own key whenever you want more headroom.",
+  },
+  {
+    q: "Can I add more than one key per provider?",
+    a: "Yes. Stack as many keys as you like for the same provider — three Google Gemini keys, for example. It uses the first healthy key and switches automatically when one errors, gets rate-limited, or runs out of quota, then rotates back when it's healthy again.",
   },
   {
     q: "How big is its computer?",
@@ -13,11 +21,11 @@ const QUESTIONS = [
   },
   {
     q: "Does it need an account?",
-    a: "Not to use it. Download it, connect a provider or Ollama, and say hello. Logging in is optional — it's only for managing downloads and devices.",
+    a: "Not to use it. Download it, pick a free cloud model, paste your own key, or run Ollama, and say hello. Logging in is optional — it's only for managing downloads and devices.",
   },
   {
     q: "What do I need to run it?",
-    a: "Pop!_OS 22.04+ or Ubuntu 24.04+ (or any distro that runs AppImages), x86_64, and a provider key or Ollama. 8 GB of RAM is recommended, since its computer takes 4 GB — or 1 GB compressed.",
+    a: "Pop!_OS 22.04+ or Ubuntu 24.04+ (or any distro that runs AppImages), x86_64, and a model — a free cloud one, your own provider key, or Ollama. 8 GB of RAM is recommended, since its computer takes 4 GB — or 1 GB compressed.",
   },
 ];
 

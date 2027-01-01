@@ -14,6 +14,13 @@ export const PAGE_DESCRIPTION = `${APP_NAME} is a local-first AI companion with 
 export const LOGIN_TITLE = `Log in — ${APP_NAME}`;
 export const LOGIN_DESCRIPTION = `Log in to your ${APP_NAME} account to manage downloads and devices. ${APP_NAME} runs locally and never needs an account to use.`;
 
+// Optional — enables the real "Continue with Google" button on login.html.
+// Create an OAuth 2.0 Client ID (Web application) in Google Cloud Console, add
+// your site origins to "Authorized JavaScript origins", then set
+// VITE_GOOGLE_CLIENT_ID in .env.local (see README). Client IDs are public;
+// never put a client secret or API key in this repo.
+export const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? "").trim();
+
 // Relative paths so both work on GitHub Pages project URLs and in local dev.
 export const LOGIN_HREF = "login.html";
 export const HOME_HREF = "./";

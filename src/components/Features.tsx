@@ -1,4 +1,4 @@
-import { APP_NAME, APP_SLUG } from "../config";
+import { APP_SLUG } from "../config";
 import {
   IconClock,
   IconKey,
@@ -187,24 +187,29 @@ export default function Features() {
             </div>
             <h3>Bring your own brain.</h3>
             <p>
-              Before your first chat, pick a provider and paste a key, or connect a local Ollama
-              model. {APP_NAME} uses whichever you choose.
+              No key? Use a free cloud model on us. Or bring your own — add several keys from the
+              same provider and it switches automatically when one errors or runs out. Local
+              Ollama works too.
             </p>
             <div className="feature-visual">
               <div className="mini-panel" aria-hidden="true">
+                <div className="mini-panel-head">
+                  <span className="mini-panel-title">Models</span>
+                  <span className="mini-panel-meta">failover on</span>
+                </div>
                 <div className="provider-row is-selected">
                   <span className="provider-radio" />
+                  <span className="provider-name">Free cloud</span>
+                  <span className="provider-meta provider-meta--accent">no key needed</span>
+                </div>
+                <div className="provider-row">
+                  <span className="provider-radio" />
+                  <span className="provider-name">Google Gemini</span>
+                  <span className="provider-meta">3 keys · auto</span>
+                </div>
+                <div className="provider-row">
+                  <span className="provider-radio" />
                   <span className="provider-name">Anthropic</span>
-                  <span className="provider-meta">key saved</span>
-                </div>
-                <div className="provider-row">
-                  <span className="provider-radio" />
-                  <span className="provider-name">OpenAI</span>
-                  <span className="provider-meta">add key</span>
-                </div>
-                <div className="provider-row">
-                  <span className="provider-radio" />
-                  <span className="provider-name">Google</span>
                   <span className="provider-meta">add key</span>
                 </div>
                 <div className="provider-row">

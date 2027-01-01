@@ -13,12 +13,12 @@ const PRIVACY_ITEMS = [
   },
   {
     title: "Zero telemetry",
-    copy: "No analytics, no tracking, no phone-home on launch. Nothing is measured or sent back to us.",
+    copy: "No analytics, no tracking, no phone-home on launch. Nothing about how you use it is measured or sent back to us.",
     Icon: IconEyeOff,
   },
   {
-    title: "Bring your own keys",
-    copy: "Provider keys stay on your machine, never on our servers. Ollama doesn't need one at all.",
+    title: "Keys stay yours",
+    copy: "Keys you add stay on your machine, never on our servers. Stack several per provider — it fails over when one stops working. Ollama needs none.",
     Icon: IconKey,
   },
 ];
@@ -34,7 +34,8 @@ export default function Privacy() {
           </div>
           <p className="section-heading-copy">
             No account needed to run it, no analytics, no copy of your conversations in the cloud.
-            The only network traffic is to the model provider you choose.
+            The only network traffic is to the model you pick — your own provider, a free cloud
+            model, or none at all with Ollama.
           </p>
         </div>
 

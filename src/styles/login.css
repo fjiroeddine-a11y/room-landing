@@ -277,14 +277,19 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
-.auth-github {
-  display: flex;
+.auth-socials {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.auth-social {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  width: 100%;
+  gap: 8px;
   height: 44px;
-  margin-top: 14px;
   border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.04);
@@ -295,20 +300,42 @@
   transition:
     background-color 0.2s ease,
     border-color 0.2s ease,
+    opacity 0.2s ease,
     transform 0.15s ease;
 }
 
-.auth-github:hover {
+.auth-social:hover:not(:disabled) {
   border-color: rgba(255, 255, 255, 0.14);
   background: rgba(255, 255, 255, 0.075);
 }
 
-.auth-github:active {
+.auth-social:active:not(:disabled) {
   transform: scale(0.99);
 }
 
-.auth-github svg {
-  color: var(--text-2);
+.auth-social:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+
+.auth-social svg {
+  flex: none;
+}
+
+.auth-social.is-busy svg {
+  animation: googlePulse 1.1s ease-in-out infinite;
+}
+
+@keyframes googlePulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .auth-divider {
@@ -626,13 +653,17 @@
     font-size: 26px;
   }
 
-  .auth-github {
+  .auth-social {
     height: 42px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .auth-card {
+    animation: none;
+  }
+
+  .auth-social.is-busy svg {
     animation: none;
   }
 }

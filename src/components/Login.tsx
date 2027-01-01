@@ -8,6 +8,7 @@ import {
 } from "react";
 import {
   APP_NAME,
+  GOOGLE_CLIENT_ID,
   HOME_HREF,
   LOGIN_DESCRIPTION,
   LOGIN_TITLE,
@@ -24,10 +25,75 @@ import {
 } from "./Icons";
 
 type Mode = "login" | "signup";
-type Account = { email: string; name?: string };
+type Account = { email: string; name?: string; provider?: "email" | "google" };
+
+type GoogleTokenResponse = { access_token?: string; error?: string; error_description?: string };
+type GoogleTokenClient = { requestAccessToken: () => void };
+type GoogleOAuth2 = {
+  initTokenClient: (config: {
+    client_id: string;
+    scope: string;
+    callback: (response: GoogleTokenResponse) => void;
+    error_callback?: (error: { type?: string; message?: string }) => void;
+    ux_mode?: "popup" | "redirect";
+  }) => GoogleTokenClient;
+};
+
+declare global {
+  interface Window {
+    google?: { accounts?: { oauth2?: GoogleOAuth2 } };
+  }
+}
 
 const STORAGE_KEY = "room:account";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const GIS_SRC = "https://accounts.google.com/gsi/client";
+
+let googleScriptPromise: Promise<void> | null = null;
+
+function loadGoogleIdentity(): Promise<void> {
+  if (window.google?.accounts?.oauth2) return Promise.resolve();
+  if (googleScriptPromise) return googleScriptPromise;
+
+  googleScriptPromise = new Promise<void>((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = GIS_SRC;
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      googleScriptPromise = null;
+      script.remove();
+      reject(new Error("Google sign-in couldn't load. Check your connection and try again."));
+    };
+    document.head.appendChild(script);
+  });
+
+  return googleScriptPromise;
+}
+
+function GoogleMark() {
+  return (
+    <svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true" focusable="false">
+      <path
+        fill="#4285F4"
+        d="M17.64 9.2c0-.64-.06-1.25-.16-1.82H9v3.44h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.6Z"
+      />
+      <path
+        fill="#34A853"
+        d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M3.97 10.72a5.41 5.41 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3.01-2.33Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.59C13.46.9 11.43 0 9 0A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58Z"
+      />
+    </svg>
+  );
+}
 
 function readAccount(): Account | null {
   try {
@@ -68,6 +134,7 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
 
   const timer = useRef<number | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -104,6 +171,14 @@ export default function Login() {
     setNotice(null);
   };
 
+  const persistAccount = (next: Account) => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage failures; the session still works for this tab.
+    }
+  };
+
   const switchMode = (next: Mode) => {
     if (next === mode) return;
     setMode(next);
@@ -114,7 +189,100 @@ export default function Login() {
 
   const handleGithub = () => {
     clearFeedback();
-    setNotice("GitHub sign-in isn't connected yet. Use email for now — this preview has no auth server.");
+    setNotice("GitHub sign-in isn't connected yet. Use Google or email for now — this preview has no auth server.");
+  };
+
+  const handleGoogle = async () => {
+    if (googleBusy) return;
+    clearFeedback();
+
+    if (!GOOGLE_CLIENT_ID) {
+      setNotice(
+        `Google sign-in isn't connected yet. Use email for now${
+          import.meta.env.DEV ? " — set VITE_GOOGLE_CLIENT_ID to turn it on." : "."
+        }`,
+      );
+      return;
+    }
+
+    setGoogleBusy(true);
+
+    try {
+      await loadGoogleIdentity();
+      const oauth2 = window.google?.accounts?.oauth2;
+      if (!oauth2) {
+        throw new Error("Google sign-in didn't load. Refresh the page and try again.");
+      }
+
+      const client = oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID,
+        scope: "openid email profile",
+        ux_mode: "popup",
+        callback: async (response) => {
+          if (response.error || !response.access_token) {
+            setGoogleBusy(false);
+            setNotice(
+              response.error === "access_denied"
+                ? "Google sign-in was cancelled."
+                : "Google sign-in didn't finish. Try again.",
+            );
+            return;
+          }
+
+          try {
+            const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+              headers: { Authorization: `Bearer ${response.access_token}` },
+            });
+            if (!res.ok) throw new Error("profile");
+
+            const info: unknown = await res.json();
+            const email =
+              info && typeof info === "object" && typeof (info as { email?: unknown }).email === "string"
+                ? (info as { email: string }).email
+                : "";
+            if (!EMAIL_PATTERN.test(email)) throw new Error("profile");
+
+            const rawName =
+              info && typeof info === "object" ? (info as { name?: unknown }).name : undefined;
+            const next: Account = {
+              email,
+              ...(typeof rawName === "string" && rawName.trim() ? { name: rawName.trim() } : {}),
+              provider: "google",
+            };
+
+            persistAccount(next);
+            setAccount(next);
+          } catch {
+            setNotice("Signed in with Google, but your profile couldn't be read. Try again.");
+          } finally {
+            setGoogleBusy(false);
+          }
+        },
+        error_callback: (googleError) => {
+          setGoogleBusy(false);
+          if (googleError.type === "popup_closed" || googleError.type === "access_denied") {
+            setNotice("Google sign-in was cancelled.");
+            return;
+          }
+          if (googleError.type === "popup_failed_to_open") {
+            setNotice("Your browser blocked the Google popup. Allow popups and try again.");
+            return;
+          }
+          setNotice(
+            "Google sign-in couldn't start. Check that this site's address is an authorized origin in your Google Cloud OAuth client.",
+          );
+        },
+      });
+
+      client.requestAccessToken();
+    } catch (googleError) {
+      setGoogleBusy(false);
+      setNotice(
+        googleError instanceof Error && googleError.message
+          ? googleError.message
+          : "Google sign-in couldn't start. Try again.",
+      );
+    }
   };
 
   const handleForgot = () => {
@@ -157,12 +325,9 @@ export default function Login() {
       const next: Account = {
         email: cleanEmail,
         ...(cleanName ? { name: cleanName } : {}),
+        provider: "email",
       };
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage failures; the session still works for this tab.
-      }
+      persistAccount(next);
       setAccount(next);
       setPassword("");
       setShowPassword(false);
@@ -249,8 +414,9 @@ export default function Login() {
             </div>
             <h1>You&apos;re in.</h1>
             <p className="auth-done-copy">
-              Signed in as <span className="mono">{account.email}</span>. This session is stored
-              in your browser only.
+              Signed in{account.provider === "google" ? " with Google" : ""} as{" "}
+              <span className="mono">{account.email}</span>. This session is stored in your browser
+              only.
             </p>
             <div className="auth-done-actions">
               <a className="button button-primary auth-submit" href={`${HOME_HREF}#download`}>
@@ -298,13 +464,31 @@ export default function Login() {
               </button>
             </div>
 
-            <button type="button" className="auth-github" onClick={handleGithub}>
-              <GitHubMark />
-              Continue with GitHub
-            </button>
+            <div className="auth-socials">
+              <button
+                type="button"
+                className={`auth-social${googleBusy ? " is-busy" : ""}`}
+                onClick={handleGoogle}
+                disabled={googleBusy}
+                aria-label="Continue with Google"
+                aria-busy={googleBusy || undefined}
+              >
+                <GoogleMark />
+                <span>Google</span>
+              </button>
+              <button
+                type="button"
+                className="auth-social"
+                onClick={handleGithub}
+                aria-label="Continue with GitHub"
+              >
+                <GitHubMark />
+                <span>GitHub</span>
+              </button>
+            </div>
 
             <div className="auth-divider" aria-hidden="true">
-              <span>or with email</span>
+              <span>or continue with email</span>
             </div>
 
             <form className="auth-form" onSubmit={handleSubmit} noValidate>
@@ -422,8 +606,9 @@ export default function Login() {
             </form>
 
             <p className="auth-note">
-              Preview only — this form runs in your browser, so no account is created or sent
-              anywhere.
+              {GOOGLE_CLIENT_ID
+                ? "Email sign-up stays a browser-only preview. Google sign-in runs through Google's popup and stores only your name and email, locally."
+                : "Preview only — this form runs in your browser, so no account is created or sent anywhere."}
             </p>
           </div>
         )}

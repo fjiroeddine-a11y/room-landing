@@ -6,8 +6,8 @@ const STEPS = [
     copy: "Grab the .deb for Pop!_OS or Ubuntu, or the AppImage for any other Linux distro. Launch it like any other app.",
   },
   {
-    title: "Connect a provider or Ollama",
-    copy: "Paste a key for the provider you prefer, or pick a local Ollama model. Either way, it stays on your machine.",
+    title: "Choose a model",
+    copy: "Pick a free cloud model, paste your own key — add several and it fails over automatically — or run Ollama locally. Keys stay on your machine.",
   },
   {
     title: `Step into its ${APP_NAME} and see if it replies`,

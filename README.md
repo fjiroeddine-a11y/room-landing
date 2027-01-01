@@ -32,7 +32,36 @@ The Vite build has two HTML entries (see `rollupOptions.input` in `vite.config.t
 - `index.html` → the landing page (`src/main.tsx`, `src/App.tsx`)
 - `login.html` → the optional account page (`src/login.tsx`, `src/components/Login.tsx`)
 
-The login page is a front-end preview: there is no auth server. It validates fields, stores the "signed-in" state in `localStorage` under `room:account`, and says so plainly in the UI. Wire `handleSubmit` in `Login.tsx` to a real endpoint when one exists. `LOGIN_HREF` and `HOME_HREF` in `src/config.ts` are relative so links work in dev and under the GitHub Pages project path.
+`LOGIN_HREF` and `HOME_HREF` in `src/config.ts` are relative so links work in dev and under the GitHub Pages project path.
+
+### What the login page is (and isn't)
+
+This repo is a static site, so there is no auth server:
+
+- **Email log in / create account** is a front-end preview. It validates fields, stores the "signed-in" state in `localStorage` under `room:account`, and says so in the UI. Wire `handleSubmit` in `Login.tsx` to a real endpoint when you have one.
+- **Continue with GitHub** is a placeholder notice.
+- **Continue with Google** is real once you add a Google OAuth Client ID (below). It opens Google's popup, gets an access token, reads your name and email from Google's userinfo endpoint, and stores them locally. No password or token is saved.
+
+### Turn on Google sign-in
+
+1. Go to the [Google Cloud Console](https://console.cloud.google.com/) → **Google Auth Platform** (or **APIs & Services → Credentials**) and create a project if you don't have one.
+2. Open **Clients → Create client** (or "Create credentials → OAuth client ID") and pick **Web application**. If Google asks, configure the consent screen first (External is fine; add yourself as a test user while the app is in testing).
+3. Under **Authorized JavaScript origins** add every origin you'll load the site from — scheme + host only, no path:
+   - `http://localhost:5173` (local `npm run dev`)
+   - `https://fjiroeddine-a11y.github.io` (GitHub Pages)
+   - your custom domain too, if you add one later
+4. Create the client and copy the **Client ID** (ends in `.apps.googleusercontent.com`). Ignore the client secret — never put it in this repo.
+5. Copy `.env.example` to `.env.local` and paste the ID:
+
+   ```bash
+   cp .env.example .env.local
+   # then edit .env.local:
+   # VITE_GOOGLE_CLIENT_ID=1234567890-abc.apps.googleusercontent.com
+   ```
+
+6. Rebuild and redeploy. `.env.local` is git-ignored but Vite reads it during `npm run build`, so the client ID is baked into the build. Without it, the Google button shows a friendly "not connected yet" notice instead.
+
+Common Google errors: `redirect_uri_mismatch` / "origin not allowed" means the origin in step 3 doesn't match the browser address (check `http://` vs `https://`, port, and no trailing slash); a blocked popup is a browser setting. Because the token is only used in the browser, a production app should verify Google ID tokens on a server — do that when you add one.
 
 ## Repo, hosting, and releases
 
@@ -48,15 +77,37 @@ cd /tmp/room-gh-pages && git init -q -b gh-pages && git add -A \
   && git -c user.name="fjiroeddine-a11y" -c user.email="fjiroeddine@gmail.com" commit -q -m "Deploy site" \
   && git push -q --force https://github.com/fjiroeddine-a11y/room-landing.git gh-pages
 ```
-- The download cards expect release assets named `room_<version>_amd64.deb` and `room_<version>_amd64.AppImage` under the tag `v<version>`. Upload them to a GitHub Release to make the buttons work, or edit `LINKS` to match your filenames.
-- `LINKS.install` (`get.room.app/install.sh`) is still a placeholder domain for the one-line install script.
+- Download links are built as `https://github.com/fjiroeddine-a11y/room-landing/releases/download/v<version>/<slug>_<version>_amd64.deb` (and `.AppImage`). Until you attach those exact files to a GitHub Release with tag `v0.1.0`, clicking Download shows GitHub's **404 — Page not found**. The site isn't broken; the release asset doesn't exist yet.
+- To publish the real builds, upload them to a Release (filename must match; if your filenames differ, edit `LINKS` in `src/config.ts`):
+
+  ```bash
+  gh release create v0.1.0 \
+    --repo fjiroeddine-a11y/room-landing \
+    --title "room v0.1.0" \
+    --notes "First Linux builds." \
+    /path/to/room_0.1.0_amd64.deb /path/to/room_0.1.0_amd64.AppImage
+  ```
+
+  For a later version, bump `APP_VERSION` in `src/config.ts`, rebuild, redeploy, and create the matching tag/Release. If you need to replace an asset on the same tag, delete the old asset first (`gh release delete-asset v0.1.0 <name> -R fjiroeddine-a11y/room-landing`). This landing repo does **not** contain the desktop app source, so the binaries have to come from wherever the app is built.
+- `LINKS.install` (`get.room.app/install.sh`) is still a placeholder domain for the one-line install script — there is no installer at that address yet. Point it at a real script (or remove the install bar) before promoting it.
 - If you rename the app via `APP_NAME` and also rename the repository, update `REPO_URL` to match.
+
+## Cloud models, key fallback, and backend scope
+
+The site's copy now advertises three model options: **free cloud models** (for people without a key), **bring-your-own keys with automatic failover across multiple keys of the same provider**, and **local Ollama**. Those are product features of the desktop app / its backend — they are not implemented in this landing repo, and GitHub Pages can't host them (it only serves static files, and secrets must never go in the front-end build):
+
+- **Free cloud relay**: the app calls a server endpoint you host (Cloudflare Worker, Fly.io, a small VPS, etc.). That server keeps your provider API keys in environment variables and forwards chat requests, with rate limits per install/account so strangers can't drain your quota.
+- **Multi-key failover**: the relay (or the app) keeps a list of keys per provider, e.g. `GEMINI_API_KEYS=key1,key2,key3`. On auth errors, 429s, 5xx, or quota exhaustion it marks that key unhealthy and retries the request with the next key; when none are healthy it falls back to another provider or tells the client.
+- Provider keys users add themselves can stay on their machine (encrypted locally) and go straight to the provider; only the free cloud path touches your server.
+
+If you want, that relay can be added here as a separate `server/` or `worker/` project — just say which host you want and where the desktop app's provider code lives. Don't put real API keys in `.env.example` or any committed file.
 
 ## Structure
 
 ```
 src/
-  config.ts               single source of truth (app name, version, links, nav, page copy)
+  config.ts               single source of truth (app name, version, links, nav, Google client ID)
+  vite-env.d.ts           Vite client types for import.meta.env
   App.tsx                 landing page composition + document title/description
   main.tsx                landing entry point, font + stylesheet imports
   login.tsx               login page entry point
@@ -64,17 +115,18 @@ src/
     SiteHeader.tsx        sticky header, scroll-spy nav, "Log in", mobile menu
     Hero.tsx              headline + primary download CTA
     AppPreview.tsx        interactive app mockup (browser, terminal, game, activity, live cursor)
-    Features.tsx          5-card bento grid
+    Features.tsx          5-card bento grid (incl. model picker with free cloud + key fallback)
     HowItWorks.tsx        3-step setup
     Privacy.tsx           local-first privacy strip
-    Faq.tsx               expandable questions (cloud, OS size, accounts, requirements)
+    Faq.tsx               expandable questions (cloud, free models, key failover, OS, accounts)
     Download.tsx          .deb / .AppImage cards + copyable install command
-    Login.tsx             login / create-account preview form, signed-in state
+    Login.tsx             login / create-account form, Google + GitHub buttons, signed-in state
     SiteFooter.tsx        footer
     Icons.tsx             inline SVG icons and logo mark
   styles/                 tokens/base, header, hero, preview, preview-tabs, features,
                           sections, motion, responsive, login
 login.html                second HTML entry for the login page
+.env.example              template for VITE_GOOGLE_CLIENT_ID (copy to .env.local)
 public/favicon.svg        favicon matching the logo mark
 ```
 
