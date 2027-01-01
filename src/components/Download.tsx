@@ -4,7 +4,6 @@ import {
   IconArrowUpRight,
   IconDisc,
   IconGrid,
-  IconLaptop,
   IconPhone,
 } from "./Icons";
 
@@ -32,18 +31,6 @@ const CARDS = [
     format: DOWNLOADS.windows.format,
     meta: `v${APP_VERSION} · ${DOWNLOADS.windows.arch} · ${DOWNLOADS.windows.size}`,
     href: LINKS.windows,
-  },
-  {
-    key: "macos",
-    primary: false,
-    badge: "Apple silicon & Intel",
-    badgeClass: "download-badge download-badge--muted",
-    Icon: IconLaptop,
-    title: "macOS",
-    copy: "One universal disk image for macOS 13 and later. Drag it into Applications and open it.",
-    format: DOWNLOADS.macos.format,
-    meta: `v${APP_VERSION} · ${DOWNLOADS.macos.arch} · ${DOWNLOADS.macos.size}`,
-    href: LINKS.macos,
   },
   {
     key: "android",
@@ -144,7 +131,7 @@ export default function Download() {
           )}
 
           <p className="download-specs">
-            <span>Linux · Windows · macOS · Android</span>
+            <span>Linux · Windows · Android</span>
             <span aria-hidden="true">·</span>
             <span>8 GB RAM recommended</span>
             <span aria-hidden="true">·</span>

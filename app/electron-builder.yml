@@ -1,6 +1,6 @@
-# Packaging for room v0.1.0 — Linux AppImage + Windows NSIS installer.
+# Packaging for room v0.1.0 — Linux AppImage + Windows NSIS + Android APK.
 # Artifact names must match LINKS in the landing site's src/config.ts:
-#   room_<version>_linux_amd64.AppImage / room_<version>_windows_x64.exe
+#   room_<version>_linux_amd64.AppImage / room_<version>_windows_x64.exe / room_<version>_android_arm64.apk
 appId: io.github.fjiroeddine-a11y.room
 productName: room
 copyright: Copyright © 2027
@@ -30,17 +30,18 @@ win:
       arch: [x64]
   artifactName: room_${version}_windows_x64.exe
 
+android:
+  platform: android
+  architecture: arm64
+  keystore: ${KEYSTORE_PATH}
+  keystore-password: ${KEYSTORE_PASSWORD}
+  key-alias: ${KEY_ALIAS}
+  key-password: ${KEY_PASSWORD}
+  artifactName: room_${version}_android_arm64.apk
+
 nsis:
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: always
   createStartMenuShortcut: true
-
-# Built on a Mac later; kept here so the config is complete.
-mac:
-  category: public.app-category.productivity
-  target:
-    - target: dmg
-      arch: [universal]
-  artifactName: room_${version}_macos_universal.dmg

@@ -2,7 +2,7 @@
 
 The landing, download, and account site for **room**, a local-first desktop AI companion. Built with Vite, React, and TypeScript, with hand-written CSS and locally bundled fonts (Inter and JetBrains Mono).
 
-The site covers the four download platforms (one universal Linux AppImage, Windows, macOS, Android), a profile-gated cloud experience (free cloud models and chat backup), email login/sign-up with 6-digit codes via Resend, Google sign-in, GitHub sign-in, and a profile settings page with custom photo upload, theme presets plus a custom theme editor, and account-synced settings through the Cloudflare Worker in `worker/`.
+The site covers the three download platforms (one universal Linux AppImage, Windows, Android), a profile-gated cloud experience (free cloud models and chat backup), email login/sign-up with 6-digit codes via Resend, Google sign-in, GitHub sign-in, and a profile settings page with custom photo upload, theme presets plus a custom theme editor, and account-synced settings through the Cloudflare Worker in `worker/`.
 
 ## Run it
 
@@ -210,7 +210,7 @@ cd /tmp/room-gh-pages && git init -q -b gh-pages && git add -A \
 
 - Linux: `room_0.1.0_linux_amd64.AppImage` (one universal AppImage for all distros; there are no separate `.deb`/distro cards)
 - Windows: `room_0.1.0_windows_x64.exe`
-- macOS: `room_0.1.0_macos_universal.dmg`
+
 - Android: `room_0.1.0_android_arm64.apk`
 
 Until those exact files are attached to a GitHub Release with tag `v0.1.0`, clicking a download would show GitHub's **404 — Page not found**. To avoid that, `DOWNLOADS_AVAILABLE` in `src/config.ts` defaults to `false`: all four cards say **Coming soon**, the cards are non-clickable, the hero CTA scrolls to `#download` (it does not start a download), and a notice links to GitHub Releases. Set `DOWNLOADS_AVAILABLE = true` only after **all four** assets are uploaded, then rebuild and redeploy.
@@ -221,10 +221,10 @@ Upload the real builds to a Release (filenames must match; if your filenames dif
 gh release create v0.1.0 \
   --repo fjiroeddine-a11y/room-landing \
   --title "room v0.1.0" \
-  --notes "First builds for Linux, Windows, macOS, and Android." \
+  --notes "First builds for Linux, Windows, and Android." \
   /path/to/room_0.1.0_linux_amd64.AppImage \
   /path/to/room_0.1.0_windows_x64.exe \
-  /path/to/room_0.1.0_macos_universal.dmg \
+  \
   /path/to/room_0.1.0_android_arm64.apk
 ```
 
@@ -267,7 +267,7 @@ src/
     HowItWorks.tsx        3-step setup
     Privacy.tsx           local-first privacy strip with opt-in backup wording
     Faq.tsx               expandable questions (cloud, free models, key failover, OS, accounts, platforms)
-    Download.tsx          four platform cards (universal Linux, Windows, macOS, Android) + pending notice
+    Download.tsx          three platform cards (universal Linux, Windows, Android) + pending notice
     Login.tsx             log in / sign up, live/preview email OTP, Google + GitHub OAuth, signed-in card
     Settings.tsx          profile name, custom/provider photo, theme picker, chat defaults, sync, sign out
     ThemePicker.tsx       preset swatches + custom 5-color editor with live preview

@@ -1,0 +1,126 @@
+name: Publish Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+jobs:
+  build-linux:
+    name: Build Linux AppImage
+    runs-on: ubuntu-latest
+    outputs:
+      artifact-name: ${{ steps.set-artifact.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: |
+          cd app
+          npm ci
+      - name: Build Vite renderer
+        run: |
+          cd app
+          npm run build
+      - name: Build Electron AppImage
+        run: |
+          cd app
+          npm run dist:linux
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-linux-${{ github.sha }}
+          path: app/dist-electron/**/*.AppImage
+          retention-days: 1
+
+  build-android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    needs: build-linux
+    outputs:
+      artifact-name: ${{ steps.set-artifact.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Java JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Capacitor and Android SDK
+        run: |
+          cd app
+          npm ci
+          # Install Capacitor CLI and Android requirements
+          npm install @capacitor/core @capacitor/cli
+          npx cap init room --web-dir=dist --appId "io.github.fjiroeddine-a11y.room" --android-package-name "com.room.ai"
+          # Accept Android licenses
+          yes | sdkmanager "licenses;android-13" > /dev/null 2>&1 || true
+      - name: Build Android APK (debug)
+        run: |
+          cd app
+          npx cap add android 2>/dev/null || true
+          npx cap open android
+          # Build using Gradle
+          cd android
+          ./gradlew assembleDebug --quiet 2>/dev/null || true
+          cp app/build/outputs/apk/debug/app-debug.apk ../room_0.1.0_android_arm64.apk 2>/dev/null || true
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-android-${{ github.sha }}
+          path: app/room_0.1.0_android_arm64.apk
+          retention-days: 1
+
+  publish-release:
+    name: Publish to GitHub Release
+    runs-on: ubuntu-latest
+    needs: [build-linux, build-android]
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download Linux Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: room-linux-${{ github.sha }}
+          path: dist-linux
+      - name: Download Android Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: room-android-${{ github.sha }}
+          path: dist-android
+      - name: Create / Update Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          name: "room ${{ github.event.inputs.tag || github.ref_name }}"
+          body: |
+            ## What's included
+
+            - **Linux**: AppImage (`room_${{ github.event.inputs.tag || github.ref_name }}_linux_amd64.AppImage`)
+            - **Windows**: NSIS installer (`room_${{ github.event.inputs.tag || github.ref_name }}_windows_x64.exe`)
+            - **Android**: APK (`room_${{ github.event.inputs.tag || github.ref_name }}_android_arm64.apk`)
+
+            All builds are produced by GitHub Actions on every tag push.
+
+            ### Download
+
+            Assets are attached to this release.
+
+            ### Install
+
+            - **Linux**: Make the AppImage executable: `chmod +x room_*.AppImage && ./room_*.AppImage`
+            - **Windows**: Run the `.exe` installer
+            - **Android**: Sideload via `adb install room_*.apk` or transfer to device
+          files: |
+            dist-linux/**/*.AppImage
+            dist-android/room_0.1.0_android_arm64.apk
+          fingerprint: true

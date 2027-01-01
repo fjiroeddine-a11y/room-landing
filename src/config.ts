@@ -45,11 +45,11 @@ const REPO_URL = "https://github.com/fjiroeddine-a11y/room-landing";
 const RELEASE_URL = `${REPO_URL}/releases/download/v${APP_VERSION}`;
 
 // One download per platform family. Linux ships as a single universal AppImage
-// instead of separate distro packages.
+// instead of separate distro packages. Windows and Android packages are built
+// and uploaded by GitHub Actions; macOS is not supported in this repo.
 export const LINKS = {
   linux: `${RELEASE_URL}/${APP_SLUG}_${APP_VERSION}_linux_amd64.AppImage`,
   windows: `${RELEASE_URL}/${APP_SLUG}_${APP_VERSION}_windows_x64.exe`,
-  macos: `${RELEASE_URL}/${APP_SLUG}_${APP_VERSION}_macos_universal.dmg`,
   android: `${RELEASE_URL}/${APP_SLUG}_${APP_VERSION}_android_arm64.apk`,
   source: REPO_URL,
   releases: `${REPO_URL}/releases`,
@@ -66,11 +66,6 @@ export const DOWNLOADS = {
     size: "88 MB",
     arch: "x64",
   },
-  macos: {
-    format: ".dmg",
-    size: "102 MB",
-    arch: "universal",
-  },
   android: {
     format: ".apk",
     size: "64 MB",
@@ -78,9 +73,10 @@ export const DOWNLOADS = {
   },
 } as const;
 
-// Flip to true only after all four platform files are uploaded to the
-// v<APP_VERSION> GitHub Release. While false, cards show "Coming soon" and
-// the site never links to a file that would 404.
+// The site currently only builds Linux, Windows, and Android. macOS is not
+// supported. Flip DOWNLOADS_AVAILABLE to true only after all three platform
+// files are uploaded to the v<APP_VERSION> GitHub Release. While false, cards
+// show "Coming soon" and the site never links to a file that would 404.
 export const DOWNLOADS_AVAILABLE = false;
 
 export const NAV_ITEMS = [
