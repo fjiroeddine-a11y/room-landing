@@ -34,8 +34,14 @@
     box-shadow 0.3s var(--ease-out);
 }
 
-.profile-dock-face svg {
+.profile-dock-face svg,
+.profile-dock-face img {
   border-radius: 50%;
+}
+
+.profile-dock-face img {
+  display: block;
+  flex: none;
 }
 
 .profile-dock-dot {

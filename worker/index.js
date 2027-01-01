@@ -155,6 +155,7 @@ export default {
     const login = typeof user.login === "string" ? user.login.trim() : "";
     const id = typeof user.id === "number" ? user.id : null;
     const name = typeof user.name === "string" ? user.name.trim() : "";
+    const avatarUrl = typeof user.avatar_url === "string" ? user.avatar_url.trim() : "";
     let email = typeof user.email === "string" ? user.email.trim() : "";
 
     if (!EMAIL_PATTERN.test(email)) {
@@ -193,6 +194,7 @@ export default {
           id,
           name: name || login,
           email: email.toLowerCase(),
+          avatar_url: avatarUrl,
         },
       },
       200,

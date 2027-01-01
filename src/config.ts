@@ -32,6 +32,7 @@ export const GITHUB_TOKEN_ENDPOINT = (import.meta.env.VITE_GITHUB_TOKEN_ENDPOINT
 // Relative paths so both work on GitHub Pages project URLs and in local dev.
 export const LOGIN_HREF = "login.html";
 export const SIGNUP_HREF = `${LOGIN_HREF}#signup`;
+export const SETTINGS_HREF = "settings.html";
 export const HOME_HREF = "./";
 
 // Your GitHub repository — used for release downloads and source links.

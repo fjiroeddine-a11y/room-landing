@@ -7,11 +7,13 @@ import {
   type MouseEvent,
 } from "react";
 import {
+  accountPhotoUrl,
   clearSession,
   findAccount,
   normalizeEmail,
   persistAccount,
   readSession,
+  sanitizeAvatarUrl,
   type Account,
 } from "../account";
 import {
@@ -22,6 +24,7 @@ import {
   HOME_HREF,
   LOGIN_DESCRIPTION,
   LOGIN_TITLE,
+  SETTINGS_HREF,
 } from "../config";
 import {
   IconCheck,
@@ -282,13 +285,32 @@ export default function Login() {
             profile && typeof profile === "object" && typeof (profile as { name?: unknown }).name === "string"
               ? (profile as { name: string }).name
               : "";
+          const rawAvatar =
+            profile && typeof profile === "object"
+              ? (profile as { avatar_url?: unknown; avatar?: unknown }).avatar_url ??
+                (profile as { avatar_url?: unknown; avatar?: unknown }).avatar
+              : undefined;
+          const rawId =
+            profile && typeof profile === "object" ? (profile as { id?: unknown }).id : undefined;
+          const rawLogin =
+            profile && typeof profile === "object" ? (profile as { login?: unknown }).login : undefined;
+
+          let avatar = sanitizeAvatarUrl(rawAvatar);
+          if (!avatar && (typeof rawId === "number" || (typeof rawId === "string" && /^\d+$/.test(rawId)))) {
+            avatar = `https://avatars.githubusercontent.com/u/${rawId}?v=4`;
+          } else if (!avatar && typeof rawLogin === "string" && rawLogin.trim()) {
+            avatar = `https://github.com/${encodeURIComponent(rawLogin.trim())}.png?size=160`;
+          }
+
           const cleanEmail = normalizeEmail(rawEmail);
-          const existingName = findAccount(cleanEmail)?.name;
-          const nameValue = rawName.trim() || existingName;
+          const existing = findAccount(cleanEmail);
+          const nameValue = existing?.name?.trim() || rawName.trim();
           const next = persistAccount({
+            ...existing,
             email: cleanEmail,
             ...(nameValue ? { name: nameValue } : {}),
             provider: "github",
+            ...(avatar ? { avatar } : {}),
           });
 
           setAccount(next);
@@ -434,14 +456,20 @@ export default function Login() {
 
             const rawName =
               info && typeof info === "object" ? (info as { name?: unknown }).name : undefined;
+            const rawAvatar =
+              info && typeof info === "object" ? (info as { picture?: unknown }).picture : undefined;
+            const avatar = sanitizeAvatarUrl(rawAvatar);
             const cleanEmail = normalizeEmail(rawEmail);
-            const existingName = findAccount(cleanEmail)?.name;
+            const existing = findAccount(cleanEmail);
             const nameValue =
-              typeof rawName === "string" && rawName.trim() ? rawName.trim() : existingName;
+              existing?.name?.trim() ||
+              (typeof rawName === "string" && rawName.trim() ? rawName.trim() : undefined);
             const next = persistAccount({
+              ...existing,
               email: cleanEmail,
               ...(nameValue ? { name: nameValue } : {}),
               provider: "google",
+              ...(avatar ? { avatar } : {}),
             });
 
             setAccount(next);
@@ -716,7 +744,7 @@ export default function Login() {
         {account ? (
           <div className="auth-card auth-card--done">
             <div className="auth-pfp">
-              <ProfileAvatar size={68} />
+              <ProfileAvatar size={68} src={accountPhotoUrl(account)} />
               <span className="auth-pfp-check" aria-hidden="true">
                 <IconCheck width={13} height={13} />
               </span>
@@ -736,6 +764,9 @@ export default function Login() {
             <div className="auth-done-actions">
               <a className="button button-primary auth-submit" href={`${HOME_HREF}#download`}>
                 Get it for your device
+              </a>
+              <a className="auth-secondary" href={SETTINGS_HREF}>
+                Profile settings
               </a>
               <a className="auth-secondary" href={HOME_HREF} onClick={handleHomeClick}>
                 Back to the site
@@ -889,8 +920,8 @@ export default function Login() {
                 </form>
 
                 <p className="auth-note">
-                  {GOOGLE_CLIENT_ID
-                    ? "Preview: codes show on screen and profiles stay in this browser. Google sign-in uses Google's popup and stores only your name and email."
+                  {GOOGLE_CLIENT_ID || (GITHUB_CLIENT_ID && GITHUB_TOKEN_ENDPOINT)
+                    ? "Preview: codes show on screen and profiles stay in this browser. Google sign-in uses Google's popup; social sign-in stores only your name, email, and profile photo."
                     : "Preview only: codes show on screen and profiles stay in this browser — nothing is sent anywhere."}
                 </p>
               </>

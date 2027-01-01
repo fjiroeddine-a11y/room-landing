@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { readSession, SESSION_KEY, type Account } from "../account";
-import { LOGIN_HREF } from "../config";
+import { accountPhotoUrl, readSession, SESSION_KEY, type Account } from "../account";
+import { LOGIN_HREF, SETTINGS_HREF } from "../config";
 import { ProfileAvatar } from "./Icons";
 
 export default function ProfileDock() {
@@ -30,14 +30,14 @@ export default function ProfileDock() {
     <aside className={`profile-dock${account ? " is-signed-in" : ""}`} aria-label="Profile">
       <a
         className="profile-dock-link"
-        href={LOGIN_HREF}
+        href={account ? SETTINGS_HREF : LOGIN_HREF}
         aria-label={account ? signedInLabel : "Profile — log in or sign up"}
       >
         <span className="profile-dock-tip" aria-hidden="true">
           {first}
         </span>
         <span className="profile-dock-face">
-          <ProfileAvatar size={40} />
+          <ProfileAvatar size={40} src={account ? accountPhotoUrl(account) : null} />
           <span className="profile-dock-dot" aria-hidden="true" />
         </span>
       </a>

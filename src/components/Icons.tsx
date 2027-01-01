@@ -1,4 +1,4 @@
-import { useId, type SVGProps } from "react";
+import { useEffect, useId, useState, type SVGProps } from "react";
 
 type IconProps = SVGProps<SVGSVGElement>;
 
@@ -321,15 +321,49 @@ export function IconPhone(props: IconProps) {
   );
 }
 
-/** Flat, warm portrait used for the profile dock and account card. */
+/** Provider profile photo when available, with a warm illustrated fallback. */
 export function ProfileAvatar({
   size = 40,
   className,
+  src,
+  alt = "",
 }: {
   size?: number;
   className?: string;
+  src?: string | null;
+  alt?: string;
 }) {
   const clipId = `pfp-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const [failed, setFailed] = useState(false);
+  const classes = ["profile-avatar", className].filter(Boolean).join(" ");
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (src && !failed) {
+    return (
+      <img
+        className={classes}
+        src={src}
+        alt={alt}
+        width={size}
+        height={size}
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+        style={{
+          width: size,
+          height: size,
+          borderRadius: "50%",
+          objectFit: "cover",
+          display: "block",
+          flex: "none",
+        }}
+      />
+    );
+  }
 
   return (
     <svg
@@ -337,7 +371,7 @@ export function ProfileAvatar({
       viewBox="0 0 48 48"
       width={size}
       height={size}
-      className={className}
+      className={classes}
       aria-hidden="true"
       focusable="false"
     >

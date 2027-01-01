@@ -2,7 +2,7 @@
 
 The landing, download, and account preview site for **room**, a local-first desktop AI companion. Built with Vite, React, and TypeScript, with hand-written CSS and locally bundled fonts (Inter and JetBrains Mono).
 
-The site covers the four download platforms (one universal Linux AppImage, Windows, macOS, Android), a profile-gated cloud experience (free cloud models and chat backup), and a login/sign-up preview with email OTP, Google sign-in, and GitHub sign-in through an optional token-exchange Worker.
+The site covers the four download platforms (one universal Linux AppImage, Windows, macOS, Android), a profile-gated cloud experience (free cloud models and chat backup), a login/sign-up preview with email OTP, Google sign-in, and GitHub sign-in through an optional token-exchange Worker, plus a profile settings page for display name, provider photo, and chat defaults.
 
 ## Run it
 
@@ -25,16 +25,17 @@ export const APP_NAME = "room";
 
 Everything else follows from it: the wordmark, headlines, page title and description, nav, preview window, terminal prompts (`guest@<slug>`), download filenames, account copy, and footer. `APP_SLUG` is derived by lowercasing and stripping non-alphanumeric characters.
 
-The only optional extra touchpoints are the static `<title>` and description in `index.html` and `login.html` (pre-hydration fallbacks that are replaced at runtime), and `public/favicon.svg` / the `LogoMark` component, which carry the logo mark rather than the name. Local storage keys (`room:account`, `room:accounts`) are intentionally stable identifiers and do not need to change with the name.
+The only optional extra touchpoints are the static `<title>` and description in `index.html`, `login.html`, and `settings.html` (pre-hydration fallbacks that are replaced at runtime), and `public/favicon.svg` / the `LogoMark` component, which carry the logo mark rather than the name. Local storage keys (`room:account`, `room:accounts`) are intentionally stable identifiers and do not need to change with the name.
 
 ## Pages
 
-The Vite build has two HTML entries (see `rollupOptions.input` in `vite.config.ts`):
+The Vite build has three HTML entries (see `rollupOptions.input` in `vite.config.ts`):
 
 - `index.html` → the landing page (`src/main.tsx`, `src/App.tsx`)
 - `login.html` → the account page (`src/login.tsx`, `src/components/Login.tsx`)
+- `settings.html` → profile settings (`src/settings.tsx`, `src/components/Settings.tsx`)
 
-`LOGIN_HREF`, `SIGNUP_HREF` (`login.html#signup`), and `HOME_HREF` in `src/config.ts` are relative so links work in dev and under the GitHub Pages project path. The header and footer both expose **Log in** and **Sign up**; on narrow screens they live in the mobile menu. A floating profile avatar (the portrait at the bottom-right) appears on the landing page and links to the account page.
+`LOGIN_HREF`, `SIGNUP_HREF` (`login.html#signup`), `SETTINGS_HREF` (`settings.html`), and `HOME_HREF` in `src/config.ts` are relative so links work in dev and under the GitHub Pages project path. The header and footer both expose **Log in** and **Sign up**; on narrow screens they live in the mobile menu. A floating profile avatar (the portrait at the bottom-right) appears on the landing page: signed out it links to the account page; signed in it shows the profile photo (if available) and links to settings.
 
 ### What the login page is (and isn't)
 
@@ -44,9 +45,10 @@ This repo is static, so there is no auth server yet:
   - Logging in with an email that has no account shows **"No account for this email yet. Create an account first."** and offers a switch to sign up with the email prefilled.
   - Signing up with an email that already has an account offers the reverse switch to log in.
   - `login.html#signup` opens the sign-up tab directly.
-- **Continue with Google** is real once you add a Google OAuth Client ID (below). It opens Google's popup, gets an access token, reads your name and email from Google's userinfo endpoint, and stores them locally. No password or token is saved.
-- **Continue with GitHub** uses GitHub's OAuth redirect flow once a token-exchange Worker is deployed (see below). The browser redirects to GitHub with a random `state`, and the callback sends the one-time code to the Worker, which exchanges it using the client secret and returns the public profile. The access token is never returned to or stored in the browser. Until both `VITE_GITHUB_CLIENT_ID` and `VITE_GITHUB_TOKEN_ENDPOINT` are set, the button shows a friendly "needs a small server" notice.
-- **Profile requirement**: the product copy reflects that a profile is required for the free cloud models and chat backup, while running with Ollama or your own provider keys needs no account. The landing page avatar reads the same `room:account` session and shows a small accent dot when signed in.
+- **Continue with Google** is real once you add a Google OAuth Client ID (below). It opens Google's popup, gets an access token, reads your name, email, and profile photo (`picture`) from Google's userinfo endpoint, and stores them locally. No password or token is saved.
+- **Continue with GitHub** uses GitHub's OAuth redirect flow once a token-exchange Worker is deployed (see below). The browser redirects to GitHub with a random `state`, and the callback sends the one-time code to the Worker, which exchanges it using the client secret and returns the public profile. The access token is never returned to or stored in the browser. The profile photo is taken from the Worker's `avatar_url` when present, otherwise derived in the browser from the GitHub numeric `id` (or `login`), so the existing deployed Worker keeps working without a redeploy. Until both `VITE_GITHUB_CLIENT_ID` and `VITE_GITHUB_TOKEN_ENDPOINT` are set, the button shows a friendly "needs a small server" notice.
+- **Profile settings** (`settings.html`) let a signed-in person change their display name, toggle the provider photo on or off (falling back to the illustrated portrait), choose a default model source (free cloud, Ollama, or own API key), and toggle chat backup. Signing in again keeps a saved custom name and preferences; signing out clears the session; deleting a profile removes it and its preferences from this browser. All of it is a local preview — there is no account backend yet.
+- **Profile requirement**: the product copy reflects that a profile is required for the free cloud models and chat backup, while running with Ollama or your own provider keys needs no account. The landing page avatar reads the same `room:account` session, shows the provider photo when available, and shows a small accent dot when signed in.
 
 ### Turn on Google sign-in
 
@@ -101,7 +103,7 @@ Security first: never put a GitHub client secret, personal access token (`github
 
    `worker/wrangler.toml` already sets the public `GITHUB_CLIENT_ID`, `ALLOWED_ORIGINS`, and `ALLOWED_REDIRECT_URIS` for the production site and `http://localhost:5173`. Update them if your site origin, Worker path, or callback URL changes. For local Worker testing, put the secret in `worker/.dev.vars` (git-ignored) and run `npx wrangler dev`.
 
-   The Worker only accepts `POST` from allowed origins with a redirect URI on its allowlist. It exchanges the one-time code, fetches `/user` (and `/user/emails` when needed), and returns `{ profile: { login, id, name, email } }`; the access token stays server-side. Never use a personal access token where an OAuth client secret belongs, and never commit the secret.
+   The Worker only accepts `POST` from allowed origins with a redirect URI on its allowlist. It exchanges the one-time code, fetches `/user` (and `/user/emails` when needed), and returns `{ profile: { login, id, name, email, avatar_url } }`; the access token stays server-side. Never use a personal access token where an OAuth client secret belongs, and never commit the secret. The frontend falls back to `https://avatars.githubusercontent.com/u/<id>?v=4` (or `https://github.com/<login>.png?size=160`) when `avatar_url` is absent, so the site does not require a Worker redeploy for avatars.
 
 3. In `.env.local`, set the public client ID and the deployed Worker URL (no trailing slash):
 
@@ -110,7 +112,7 @@ Security first: never put a GitHub client secret, personal access token (`github
    VITE_GITHUB_TOKEN_ENDPOINT=https://room-auth-worker.<your-subdomain>.workers.dev
    ```
 
-4. Rebuild and redeploy the site. The button redirects to GitHub, verifies `state` from `sessionStorage`, exchanges the code through the Worker, and stores only the name, email, and `provider: "github"` locally (no token). Rotating the client secret later only requires `wrangler secret put GITHUB_CLIENT_SECRET`; no site rebuild is needed. If the Worker URL isn't set, the GitHub button keeps showing its notice and Google/email continue to work.
+4. Rebuild and redeploy the site. The button redirects to GitHub, verifies `state` from `sessionStorage`, exchanges the code through the Worker, and stores only the name, email, avatar URL, and `provider: "github"` locally (no token). Rotating the client secret later only requires `wrangler secret put GITHUB_CLIENT_SECRET`; no site rebuild is needed. If the Worker URL isn't set, the GitHub button keeps showing its notice and Google/email continue to work.
 
 ## Repo, hosting, and releases
 
@@ -159,7 +161,7 @@ If you rename the app via `APP_NAME` and also rename the repository, update `REP
 
 The product copy promises a free cloud model and chat backup **when signed in**, while local Ollama and users' own provider keys work **without a profile**:
 
-- **Profile-gated features**: free cloud models (owner-hosted provider keys) and chat backup across devices require an account. The login/sign-up page and FAQ explain this, and the account UI states that email codes and profiles are preview-only in this static repo.
+- **Profile-gated features**: free cloud models (owner-hosted provider keys) and chat backup across devices require an account. The login/sign-up page and FAQ explain this, and the account UI states that email codes and profiles are preview-only in this static repo. The settings page's name, photo toggle, model source, and backup toggle are stored in `localStorage` until real account storage exists.
 - **Free cloud relay**: the app calls a server endpoint you host (Cloudflare Worker, Fly.io, a small VPS, etc.). That server keeps your provider API keys in environment variables and forwards chat requests, with rate limits per account/install so strangers can't drain your quota. It should check the user's session and refuse free-cloud requests without a profile.
 - **Email OTP and accounts**: real email login needs a backend with an email provider, a database of accounts (normalized email, optional name, provider, created date), hashed/expiring one-time codes, rate limiting, and a session cookie/token. The current `Login.tsx` flow generates the code in the browser and shows it on screen; replace `handleRequestCode` / `handleVerify` when the backend exists.
 - **Chat backup**: needs per-profile storage on your server, an explicit opt-in in the app, and an API for upload/sync/restore. Leave backup off and chats stay local; don't promise encryption on the site until the backend actually encrypts data.
@@ -173,11 +175,12 @@ This repo intentionally ships only the static frontend plus the small GitHub tok
 ```
 src/
   config.ts               single source of truth (app name, version, download links, nav, Google/GitHub client IDs, token endpoint)
-  account.ts              browser-preview account helpers and localStorage keys
+  account.ts              browser-preview account helpers, avatar sanitizing, preferences, localStorage keys
   vite-env.d.ts           Vite client types for import.meta.env
   App.tsx                 landing page composition + document title/description
   main.tsx                landing entry point, font + stylesheet imports
   login.tsx               login page entry point
+  settings.tsx             settings page entry point
   components/
     SiteHeader.tsx        sticky header, scroll-spy nav, Log in + Sign up, mobile menu
     Hero.tsx              headline + CTA that scrolls to the download section
@@ -188,12 +191,14 @@ src/
     Faq.tsx               expandable questions (cloud, free models, key failover, OS, accounts, platforms)
     Download.tsx          four platform cards (universal Linux, Windows, macOS, Android) + pending notice
     Login.tsx             log in / sign up, email OTP preview, Google + GitHub OAuth, signed-in profile card
-    ProfileDock.tsx       floating bottom-right profile avatar on the landing page
+    Settings.tsx          profile name, provider photo toggle, chat defaults, sign out / delete profile
+    ProfileDock.tsx       floating bottom-right profile avatar on the landing page (links to settings when signed in)
     SiteFooter.tsx        footer
-    Icons.tsx             inline SVG icons, platform icons, logo mark, ProfileAvatar portrait
+    Icons.tsx             inline SVG icons, platform icons, logo mark, ProfileAvatar photo/portrait
   styles/                 tokens/base, header, hero, preview, preview-tabs, features,
-                          sections, profile, motion, responsive, login
+                          sections, profile, motion, responsive, login, settings
 login.html                second HTML entry for the account page
+settings.html             third HTML entry for profile settings
 .env.example              template for VITE_GOOGLE_CLIENT_ID, VITE_GITHUB_CLIENT_ID, VITE_GITHUB_TOKEN_ENDPOINT
 worker/
   index.js                GitHub OAuth token-exchange Worker (returns profile, keeps token server-side)
@@ -203,7 +208,7 @@ public/favicon.svg        favicon matching the logo mark
 
 ## Notes
 
-- Palette lives in CSS custom properties at the top of `src/styles/base.css`; the single accent is `#e6b58c`. The profile portrait uses the same warm palette and CSS variables.
+- Palette lives in CSS custom properties at the top of `src/styles/base.css`; the single accent is `#e6b58c`. Provider photos render only from sanitized `https:` URLs; a missing or failed photo falls back to the illustrated portrait. The settings page uses the same warm palette and CSS variables.
 - Fully responsive from 320px up, with stacked preview panes and a single-column download grid on small screens.
 - Respects `prefers-reduced-motion`.
 - The hero preview is interactive: Browser, Terminal, Game, and Activity tabs work with mouse and arrow/Home/End keys, a live cursor roams its OS desktop, the composer accepts a message (it shows "Delivered" then "Seen just now"), and the Tiny garden game grows as you water it. All OS and sandbox visuals are illustrative mockups.
