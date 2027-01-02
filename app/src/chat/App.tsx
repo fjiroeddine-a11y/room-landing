@@ -32,8 +32,13 @@ export function App() {
     let cancelled = false;
     (async () => {
       if (!room) return;
-      await room.ready();
       const appInfo = await room.appInfo();
+      if (appInfo.smoke) {
+        // Smoke mode drives the main-process self-test; don't touch user data here.
+        await room.ready();
+        return;
+      }
+      await room.ready();
       const current = await room.getSettings();
       let list = await room.listChats();
       if (list.length === 0) {

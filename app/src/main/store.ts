@@ -27,7 +27,14 @@ let settingsCache: Settings | null = null;
 async function readJson<T>(file: string, fallback: T): Promise<T> {
   try {
     const raw = await fs.readFile(file, "utf8");
-    return { ...fallback, ...(JSON.parse(raw) as T) };
+    const parsed = JSON.parse(raw) as unknown;
+    if (Array.isArray(fallback)) {
+      return (Array.isArray(parsed) ? parsed : fallback) as T;
+    }
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return { ...(fallback as object), ...(parsed as object) } as T;
+    }
+    return fallback;
   } catch {
     return fallback;
   }

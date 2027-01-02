@@ -45,6 +45,7 @@ contextBridge.exposeInMainWorld("room", {
     name: string;
     version: string;
     dev: boolean;
+    smoke: boolean;
     dataPath: string;
     osPreloadPath: string;
   }> => ipcRenderer.invoke("app:info"),

@@ -22,6 +22,8 @@ import { markThink, readPage, thinkGate, thinkSystemPrompt } from "./reader";
 
 type BrowserWindowLike = { webContents: { send: (channel: string, ...args: unknown[]) => void } } | null;
 
+const SMOKE = process.argv.includes("--smoke");
+
 let getWindow: () => BrowserWindowLike = () => null;
 export function registerIpc(getWin: () => BrowserWindowLike): void {
   getWindow = getWin;
@@ -69,6 +71,7 @@ ipcMain.handle("app:info", () => ({
   name: APP_NAME,
   version: APP_VERSION,
   dev: process.env.ROOM_DEV === "1",
+  smoke: SMOKE,
   dataPath: store.dataPath(),
   osPreloadPath: path.join(__dirname, "os-preload.cjs"),
   chatPreloadPath: path.join(__dirname, "chat-preload.cjs"),
@@ -173,7 +176,7 @@ ipcMain.handle("shell:reveal-data", () => {
 });
 
 ipcMain.handle("chat:ready", () => {
-  smokeReady();
+  if (SMOKE) smokeReady();
   return true;
 });
 

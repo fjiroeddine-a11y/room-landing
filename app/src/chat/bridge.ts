@@ -5,6 +5,7 @@ export type AppInfo = {
   name: string;
   version: string;
   dev: boolean;
+  smoke: boolean;
   dataPath: string;
   osPreloadPath: string;
 };
