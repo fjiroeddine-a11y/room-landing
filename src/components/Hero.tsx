@@ -40,7 +40,7 @@ export default function Hero() {
           </div>
 
           <p className="hero-meta">
-            <span>Linux · Windows · macOS · Android</span>
+            <span>Linux · Windows · Android</span>
             <span className="meta-sep" aria-hidden="true">
               ·
             </span>

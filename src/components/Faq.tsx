@@ -25,7 +25,7 @@ const QUESTIONS = [
   },
   {
     q: "What do I need to run it?",
-    a: "Linux (x86_64, one universal AppImage), Windows 10/11, macOS 13+ (Apple silicon or Intel), or Android 10+. A model — the free cloud one with a profile, your own provider key, or Ollama. 8 GB of RAM is recommended, since its computer takes 4 GB — or 1 GB compressed.",
+    a: "Linux (x86_64, one universal AppImage), Windows 10/11, or Android 10+. A model — the free cloud one with a profile, your own provider key, or Ollama. 8 GB of RAM is recommended, since its computer takes 4 GB — or 1 GB compressed.",
   },
 ];
 

@@ -58,17 +58,17 @@ export const LINKS = {
 export const DOWNLOADS = {
   linux: {
     format: ".AppImage",
-    size: "96 MB",
+    size: "121 MB",
     arch: "x86_64",
   },
   windows: {
     format: ".exe",
-    size: "88 MB",
+    size: "99 MB",
     arch: "x64",
   },
   android: {
     format: ".apk",
-    size: "64 MB",
+    size: "4.6 MB",
     arch: "arm64",
   },
 } as const;
