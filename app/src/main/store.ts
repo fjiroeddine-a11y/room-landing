@@ -73,7 +73,6 @@ export function settingsView(s: Settings): SettingsView {
 }
 
 export async function setOpenaiKey(key: string): Promise<SettingsView> {
-  const s = await getSettings();
   const trimmed = key.trim();
   if (!trimmed) {
     return saveSettings({ openaiKeyBlob: null, openaiKeyPlain: null });

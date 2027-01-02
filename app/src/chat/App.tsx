@@ -339,7 +339,7 @@ export function App() {
               src={osSrc}
               preload={info!.osPreloadPath}
               partition="room-os"
-              allowpopups="no"
+              allowpopups={false}
               webpreferences="contextIsolation=yes, sandbox=yes, nodeIntegration=no"
             />
           ) : (

@@ -1,7 +1,7 @@
 // Settings modal — model source (local Ollama or your own OpenAI-compatible
 // key) and the honest data controls. The "free cloud" source is intentionally
 // shown as not-yet: the relay server doesn't exist yet.
-import React, { useState } from "react";
+import { useState } from "react";
 import type { SettingsView, SourceTestResult } from "../shared/types";
 import type { AppInfo, RoomBridge, SettingsPatch } from "./bridge";
 

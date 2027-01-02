@@ -1,355 +1,195 @@
-import React, { useEffect, useRef, useState, useCallback } from "react";
-import { useRoomos } from "../roomos";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import "./bridge";
+import type { ActivityEntry, CompanionStatus, GardenState, ReadPageResult } from "../shared/types";
 
-type CompanionPageProps = {};
+const STAGE_GLYPHS = ["🌱", "🌿", "🌳", "🌳🌸"];
+const STAGE_NAMES = ["Seed", "Sprout", "Sapling", "Young tree", "Tree in bloom"];
 
-export function CompanionPage(): JSX.Element {
+const AMBIENT_LINES = [
+  "Wandered across the desktop.",
+  "Peeked at the terminal.",
+  "Checked on the garden.",
+  "Stretched and blinked.",
+  "Tidied a corner of the screen.",
+];
+
+function glyphFor(stage: number): string {
+  return STAGE_GLYPHS[Math.min(Math.max(stage, 0), STAGE_GLYPHS.length - 1)];
+}
+
+function nameFor(stage: number): string {
+  return STAGE_NAMES[Math.min(Math.max(stage, 0), STAGE_NAMES.length - 1)];
+}
+
+function hhmm(date: Date): string {
+  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+export function CompanionPage() {
   const roomos = window.roomos;
+  const [garden, setGarden] = useState<GardenState | null>(null);
+  const [activity, setActivity] = useState<ActivityEntry[]>([]);
+  const [status, setStatus] = useState<CompanionStatus | null>(null);
+  const [url, setUrl] = useState("");
+  const [page, setPage] = useState<ReadPageResult | null>(null);
+  const [reading, setReading] = useState(false);
+  const [clock, setClock] = useState(() => new Date());
+  const tick = useRef(0);
 
-  const [state, setState] = useState<{
-    garden: { stage: number; points: number; name: string };
-    activity: { last: string | null };
-    readPage: { pending: string; lastResult: ReadPageResult | null };
-    modelStatus: { source: string; model: string | null };
-    companion: CompanionStatus;
-  }>({
-    garden: { stage: 0, points: 0, name: "🌱" },
-    activity: { last: null },
-    readPage: { pending: "", lastResult: null },
-    modelStatus: { source: "none", model: null },
-    companion: { source: "none", model: null, version: "0.1.0", dataPath: "" },
-  });
-
-  const [pageInput, setPageInput] = useState("");
-  const [windowFocus, setWindowFocus] = useState(false);
-  const [isRead, setIsRead] = useState(false);
-
-  // ── Garden ───────────────────────────────────────────────
-  useEffect(() => {
+  const refresh = useCallback(async () => {
     if (!roomos) return;
-    const update = async () => {
-      const g = await roomos.gardenGet();
-      const stages = [0, 1, 2, 3];
-      const name = stages.includes(g.stage)
-        ? ["🌱", "🌿", "🌳", "🌳🌸"][g.stage]
-        : "🪴";
-      setState((s) => ({ ...s, garden: { ...s.garden, stage: g.stage, points: g.points, name } }));
-    };
-    update();
-    const handler = () => update();
-    roomos.gardenAppend?.(handler);
-    roomos.gardenWater?.(handler);
+    const [g, a, s] = await Promise.all([
+      roomos.gardenGet(),
+      roomos.activityList(20),
+      roomos.companionStatus(),
+    ]);
+    setGarden(g);
+    setActivity(a);
+    setStatus(s);
+  }, [roomos]);
+
+  useEffect(() => {
+    void refresh();
+    const clockTimer = setInterval(() => setClock(new Date()), 1000);
+    const refreshTimer = setInterval(() => void refresh(), 10_000);
     return () => {
-      roomos.gardenAppend?.(null);
-      roomos.gardenWater?.(null);
+      clearInterval(clockTimer);
+      clearInterval(refreshTimer);
     };
-  }, [roomos]);
+  }, [refresh]);
 
+  // Ambient life: the companion pokes around every so often and logs it.
   useEffect(() => {
     if (!roomos) return;
-    const append = (e: { ts: number; kind: string; text: string }) => {
-      setState((s) => {
-        const kinds: Record<string, string> = {
-          cursor: "cursor moved",
-          browser: "web browsing",
-          terminal: "terminal",
-          garden: "watered the garden",
-          think: "thinking…",
-          system: "room system",
-          user: "you",
-        };
-        const note = kinds[e.kind] ?? e.kind;
-        const last = s.activity.last;
-        const newLast =
-          !last || last.kind !== e.kind
-            ? e
-            : last.kind === e.kind && Date.now() - last.ts > 10_000
-            ? { ...e, ts: Date.now() }
-            : last;
-        return {
-          ...s,
-          activity: {
-            last: newLast === s.activity.last ? newLast : newLast,
-            recent: [e, ...(s.activity.recent ?? [])].slice(0, 4),
-          },
-        };
+    const timer = setInterval(async () => {
+      tick.current += 1;
+      const n = tick.current;
+      if (status?.model && n % 4 === 0) {
+        const thought = await roomos.think();
+        if (thought.ok && thought.text) {
+          await roomos.activityAppend({ ts: Date.now(), kind: "think", text: thought.text });
+          void refresh();
+          return;
+        }
+      }
+      const line = AMBIENT_LINES[n % AMBIENT_LINES.length];
+      await roomos.activityAppend({ ts: Date.now(), kind: "system", text: line });
+      void refresh();
+    }, 15_000);
+    return () => clearInterval(timer);
+  }, [roomos, status?.model, refresh]);
+
+  const water = async () => {
+    if (!roomos) return;
+    const res = await roomos.gardenWater(false);
+    setGarden(res.state);
+    if (res.counted) {
+      await roomos.activityAppend({ ts: Date.now(), kind: "user", text: "You watered the garden." });
+    }
+    void refresh();
+  };
+
+  const read = async () => {
+    if (!roomos || !url.trim() || reading) return;
+    setReading(true);
+    setPage(null);
+    const result = await roomos.readPage(url.trim());
+    setPage(result);
+    setReading(false);
+    if (result.ok) {
+      await roomos.activityAppend({
+        ts: Date.now(),
+        kind: "browser",
+        text: `Read “${result.title}”.`,
       });
-    };
-    roomos.activityAppend?.(append);
-    const listener = (_ev: Event) => append({ ts: Date.now(), kind: "system", text: "OS booted" });
-    window.addEventListener("message", listener);
-    return () => window.removeEventListener("message", listener);
-  }, [roomos]);
+      void refresh();
+    }
+  };
 
-  // ── Activity list ────────────────────────────────────────
-  useEffect(() => {
-    if (!roomos) return;
-    const list = async () => {
-      const recent = await roomos.activityList(15);
-      const noteMap: Record<string, string> = {
-        cursor: "cursor",
-        browser: "web",
-        terminal: "terminal",
-        garden: "garden",
-        think: "thinking",
-        system: "system",
-        user: "you",
-      };
-      const formatted = recent.map((e) => ({
-        ...e,
-        text: noteMap[e.kind] ?? e.kind,
-      }));
-      setState((s) => ({ ...s, activity: { ...s.activity, recent } }));
-    };
-    list();
-  }, [roomos]);
-
-  // ── Companion status ─────────────────────────────────────
-  useEffect(() => {
-    if (!roomos) return;
-    const update = async () => {
-      const c = await roomos.companionStatus();
-      setState((s) => ({ ...s, companion: c }));
-    };
-    update();
-    const interval = setInterval(update, 8_000);
-    return () => clearInterval(interval);
-  }, [roomos]);
-
-  // ── Reader page ──────────────────────────────────────────
-  useEffect(() => {
-    if (!roomos) return;
-    const go = async () => {
-      if (!pageInput.trim()) return;
-      setIsRead(false);
-      const r = await roomos.readPage(pageInput);
-      setState((s) => ({ ...s, readPage: { pending: "", lastResult: r } }));
-      setIsRead(true);
-    };
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        go();
-      }
-    };
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [roomos, pageInput, isRead]);
-
-  // ── OS thinking ──────────────────────────────────────────
-  useEffect(() => {
-    if (!roomos) return;
-    const go = async () => {
-      const res = await roomos.think();
-      if (res.ok) {
-        setState((s) => {
-          const note = res.text ?? "…";
-          const kinds: Record<string, string> = {
-            think: "thinking…",
-            cursor: "cursor moved",
-            system: "room system",
-          };
-          return {
-            ...s,
-            activity: { last: { ...s.activity.last, kind: "think", text: note, ts: Date.now() } },
-          };
-        });
-      }
-    };
-    go();
-  }, [roomos]);
+  const modelLabel = useMemo(() => {
+    if (!status) return "booting…";
+    if (status.source === "ollama") return status.model ? `Ollama · ${status.model}` : "Ollama · no model picked";
+    if (status.source === "openai") return status.model ? `Your key · ${status.model}` : "Your key · no model picked";
+    return "No model connected";
+  }, [status]);
 
   return (
-    <body className="room-os">
-      {/* Garden overlay */}
-      <div className="os-garden"
-        style={{
-          position: "absolute",
-          bottom: 20,
-          left: 20,
-          width: 80,
-          height: 80,
-          background: "#09090b",
-          border: "1px solid var(--border)",
-          borderRadius: 12,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          color: "#a1a1aa",
-          fontSize: 20,
-          zIndex: 2,
-        }}>
-        {state.garden.name}
-      </div>
+    <div className="os">
+      <header className="os-topbar">
+        <span className="os-title">room's computer</span>
+        <span className="os-model">{modelLabel}</span>
+        <span className="os-clock">{hhmm(clock)}</span>
+      </header>
 
-      {/* Activity pane */}
-      <div className="os-activity"
-        style={{
-          position: "absolute",
-          top: 20,
-          left: 20,
-          width: 200,
-          maxHeight: 120,
-          overflow: "auto",
-          background: "#09090b",
-          border: "1px solid var(--border)",
-          borderRadius: 12,
-          padding: 10px,
-          color: "#a1a1aa",
-          fontSize: 11,
-          zIndex: 2,
-        }}>
-        <div style={{ fontSize: 11, color: "#71717a", marginBottom: 6 }}>Recent</div>
-        {state.activity.recent?.map(
-          (e: { kind: string; text: string; ts: number }) => {
-            const map: Record<string, string> = {
-              cursor: "cursor",
-              browser: "web",
-              terminal: "terminal",
-              garden: "garden",
-              think: "thinking…",
-              system: "system",
-              user: "you",
-            };
-            return (
-              <div
-                key={e.ts}
-                style={{
-                  margin: "3px 0",
-                  display: "flex",
-                  gap: 4,
-                  alignItems: "baseline",
-                }}>
-                  <div
-                    style={{
-                      width: 6,
-                      height: 6,
-                      borderRadius: 3,
-                      background: e.kind === "garden" ? "#e6b58c" : e.kind === "cursor" ? "#e6b58c" : "#a1a1aa",
-                    }}
-                  />
-                  <span style={{ color: "#71717a", fontSize: 11 }}>{map[e.kind] ?? e.kind}</span>
-                </div>
-              )
-            );
-          }
-        )}
-      </div>
+      <main className="os-desktop">
+        <section className="os-panel os-garden-panel">
+          <div className="os-panel-head">Garden</div>
+          <div className="os-garden-glyph" aria-hidden="true">
+            {garden ? glyphFor(garden.stage) : "…"}
+          </div>
+          <div className="os-garden-meta">
+            <strong>{garden ? nameFor(garden.stage) : "Loading"}</strong>
+            <span>{garden ? `${garden.points} water${garden.points === 1 ? "" : "s"}` : ""}</span>
+          </div>
+          <button className="os-btn" onClick={() => void water()}>
+            Water the garden
+          </button>
+        </section>
 
-      {/* Read page */}
-      <div className="os-reader"
-        style={{
-          position: "absolute",
-          top: 20,
-          right: 20,
-          width: 300,
-          maxHeight: 60,
-          overflow: "auto",
-          background: "#09090b",
-          border: "1px solid var(--border)",
-          borderRadius: 12,
-          padding: 10px,
-          color: "#a1a1aa",
-          fontSize: 11,
-          zIndex: 2,
-        }}>
-        <div style={{ fontSize: 11, color: "#71717a", marginBottom: 4 }}>
-          {isRead
-            ? "Last page read"
-            : "Enter a web address"}
-        </div>
-        {isRead
-          ? (state.readPage.lastResult?.ok && (
-            <div style={{ whiteSpace: "pre-wrap", fontFamily: "inherit" }}>
-              {state.readPage.lastResult.text.slice(0, 60)}…
+        <section className="os-panel os-reader-panel">
+          <div className="os-panel-head">Reader</div>
+          <form
+            className="os-reader-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void read();
+            }}
+          >
+            <input
+              className="os-input"
+              type="text"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="wikipedia.org/wiki/Sandbox"
+              aria-label="Web address to read"
+            />
+            <button className="os-btn" type="submit" disabled={reading || !url.trim()}>
+              {reading ? "Reading…" : "Read"}
+            </button>
+          </form>
+          {page && (
+            <div className="os-reader-result">
+              {page.ok ? (
+                <>
+                  <strong className="os-reader-title">{page.title}</strong>
+                  <p className="os-reader-text">{page.text.slice(0, 1200)}</p>
+                </>
+              ) : (
+                <p className="os-reader-error">{page.error ?? "Couldn't read that page."}</p>
+              )}
             </div>
-          ) : (
-            <p style={{ color: "#71717a" }}>Reading…</p>
           )}
-        </div>
-      </div>
+        </section>
 
-      {/* Webview — the companion's own sandboxed OS */}
-      <webview
-        className="os-webview"
-        src={require("../os-page.html").default}
-        style={{
-          position: "fixed",
-          inset: 0,
-          border: "none",
-          zIndex: 1,
-          display: "block",
-        }}
-        preload="scripts/os-preload.cjs"
-        partition="room-os"
-        allowpopups="no"
-        sandbox="allow-forms allow-scripts allow-same-origin"
-      />
-
-      {/* Model status banner */}
-      <div className="os-model-banner"
-        style={{
-          position: "absolute",
-          bottom: 80,
-          left: 20,
-          background: "#09090b",
-          border: "1px solid var(--border)",
-          borderRadius: 12,
-          padding: 8px 12px,
-          color: "#a1a1aa",
-          fontSize: 11,
-          zIndex: 2,
-        }}>
-        {state.companion.source === "ollama"
-          ? state.companion.model
-            ? `Ollama · ${state.companion.model}`
-            : "Ollama · no model picked"
-          : state.companion.source === "openai"
-          ? state.companion.model
-            ? `Your key · ${state.companion.model}`
-            : "Your key · no key saved"
-          : "No model"}
-      </div>
-
-      {/* Web address form */}
-      <div className="os-input-wrapper"
-        style={{
-          position: "absolute",
-          bottom: 20,
-          right: 20,
-          background: "#09090b",
-          border: "1px solid var(--border)",
-          borderRadius: 12,
-          padding: 8px 10px,
-          zIndex: 2,
-        }}>
-        <input
-          type="text"
-          value={pageInput}
-          onChange={(e) => setPageInput(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && setIsRead(true)}
-          style={{
-            background: "transparent",
-            border: "none",
-            color: "#f4f2ed",
-            fontSize: 12,
-            outline: "none",
-            width: "calc(100% - 130px)",
-            fontFamily: "inherit",
-          }}
-        />
-        <button
-          style={{
-            background: "transparent",
-            border: "none",
-            color: "#e6b58c",
-            fontSize: 12,
-            padding: 0,
-          }}
-        >
-          ↗
-        </button>
-      </div>
-    </body>
+        <section className="os-panel os-activity-panel">
+          <div className="os-panel-head">
+            Activity
+            <button className="os-link" onClick={() => roomos?.revealLog()}>
+              open log
+            </button>
+          </div>
+          <ul className="os-activity-list">
+            {activity.length === 0 && <li className="os-activity-empty">Nothing yet. The computer is quiet.</li>}
+            {[...activity].reverse().map((entry, i) => (
+              <li key={`${entry.ts}-${i}`} className={`os-activity-item kind-${entry.kind}`}>
+                <span className="os-activity-dot" aria-hidden="true" />
+                <span className="os-activity-text">{entry.text}</span>
+                <time>{hhmm(new Date(entry.ts))}</time>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </main>
+    </div>
   );
 }

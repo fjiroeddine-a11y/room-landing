@@ -3,7 +3,7 @@
 // no node, context-isolated, sealed partition) pointed at the built os page.
 import { app, BrowserWindow, Menu, session, shell } from "electron";
 import path from "node:path";
-import { APP_NAME, APP_VERSION } from "../shared/brand";
+import { APP_NAME } from "../shared/brand";
 import { registerIpc, smokeReady, startSmokeWatchdog } from "./ipc";
 
 const DEV = process.env.ROOM_DEV === "1";
@@ -91,7 +91,7 @@ if (!gotLock) {
     if (DEV) {
       void win.loadURL(`http://localhost:${PORT}/src/chat/index.html`);
     } else {
-      void win.loadFile(path.join(__dirname, "../dist/chat/index.html"));
+      void win.loadFile(path.join(__dirname, "../dist/src/chat/index.html"));
     }
 
     registerIpc(() => win);

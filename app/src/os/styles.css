@@ -1,144 +1,312 @@
 /* room OS — the companion's own sandboxed computer view.
 Warm charcoal / apricot, no gradients. */
 
-/* ── Root & body ─────────────────────────────────────────── */
+:root {
+  --bg: #0c0c0e;
+  --surface: #161619;
+  --surface-2: #1c1c20;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --text: #f4f2ed;
+  --text-2: #a1a1aa;
+  --text-3: #71717a;
+  --accent: #e6b58c;
+  --accent-ink: #19130e;
+  --danger: #e07a6a;
+  --sans: "Inter Variable", "Inter", system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
 
 body {
-  margin: 0;
-  background: #0d0d0f;
-  color: #f4f2ed;
-  font: 14px "Inter Variable", "Inter", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
   -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
 }
 
-/* ── Garden overlay ──────────────────────────────────────── */
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
 
-.os-garden {
-  position: absolute;
-  bottom: 20px;
-  left: 20px;
-  width: 80px;
-  height: 80px;
-  background: #161619;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
+.os {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+/* ── Top bar ─────────────────────────────────────────────── */
+
+.os-topbar {
+  height: 38px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
-  font-size: 20px;
-  z-index: 10;
-  color: #a1a1aa;
+  gap: 12px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
 }
 
-/* ── Activity pane ───────────────────────────────────────── */
+.os-title {
+  font-weight: 600;
+  font-size: 12.5px;
+  letter-spacing: -0.01em;
+}
 
-.os-activity {
-  position: absolute;
-  top: 20px;
-  left: 20px;
-  width: 200px;
-  max-height: 120px;
-  overflow-y: auto;
-  background: #161619;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+.os-model {
+  color: var(--text-3);
+  font-size: 11.5px;
+  margin-left: auto;
+}
+
+.os-clock {
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Desktop grid ────────────────────────────────────────── */
+
+.os-desktop {
+  flex: 1;
+  min-height: 0;
+  padding: 14px;
+  display: grid;
+  grid-template-columns: minmax(140px, 0.9fr) minmax(180px, 1.4fr);
+  grid-template-rows: auto 1fr;
+  gap: 12px;
+}
+
+.os-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 10px;
-  font-size: 11px;
-  color: #71717a;
-  z-index: 10;
-}
-
-.os-activity div {
-  margin: 3px 0;
+  padding: 12px;
+  min-width: 0;
+  min-height: 0;
   display: flex;
-  gap: 4px;
-  align-items: baseline;
+  flex-direction: column;
+  gap: 9px;
+  overflow: hidden;
 }
 
-.os-activity .kind {
-  color: #a1a1aa;
-  font-size: 11px;
+.os-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
 }
 
-.os-activity .dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 3px;
+.os-garden-panel {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.os-garden-panel .os-panel-head {
+  width: 100%;
+}
+
+.os-garden-glyph {
+  font-size: 46px;
+  line-height: 1;
+  margin: 14px 0 8px;
+}
+
+.os-garden-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.os-garden-meta strong {
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.os-garden-meta span {
+  color: var(--text-3);
+  font-size: 11.5px;
+}
+
+.os-btn {
+  border: 1px solid rgba(230, 181, 140, 0.35);
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 8px;
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 550;
+  margin-top: 6px;
+  transition: opacity 100ms ease;
+}
+
+.os-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.os-btn:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.os-link {
+  background: transparent;
+  border: none;
+  color: var(--text-3);
+  font-size: 10.5px;
+  padding: 0;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.os-link:hover {
+  color: var(--text);
+}
+
+/* ── Reader ──────────────────────────────────────────────── */
+
+.os-reader-panel {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.os-reader-form {
+  display: flex;
+  gap: 6px;
+}
+
+.os-reader-form .os-btn {
+  margin-top: 0;
   flex-shrink: 0;
 }
 
-/* ── Reader pane ─────────────────────────────────────────── */
-
-.os-reader {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-  width: 300px;
-  max-height: 60px;
-  overflow: auto;
-  background: #161619;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  padding: 10px;
-  font-size: 11px;
-  color: #71717a;
-  z-index: 10;
-}
-
-.os-reader p {
-  margin: 0;
-}
-
-/* ── Model status banner ─────────────────────────────────── */
-
-.os-model-banner {
-  position: absolute;
-  bottom: 80px;
-  left: 20px;
-  background: #161619;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  padding: 8px 12px;
-  font-size: 11px;
-  color: #71717a;
-  z-index: 10;
-}
-
-/* ── Web address input wrapper ───────────────────────────── */
-
-.os-input-wrapper {
-  position: absolute;
-  bottom: 20px;
-  right: 20px;
-  background: #161619;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  padding: 8px 10px;
-  z-index: 10;
-}
-
-.os-input-wrapper input {
-  background: transparent;
-  border: none;
-  color: #f4f2ed;
-  font-size: 12px;
+.os-input {
+  flex: 1;
+  min-width: 0;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
   font-family: inherit;
+  font-size: 12px;
+  padding: 6px 9px;
   outline: none;
-  width: calc(100% - 130px);
 }
 
-/* ── The webview itself ──────────────────────────────────── */
+.os-input:focus {
+  border-color: rgba(230, 181, 140, 0.35);
+}
 
-.webview-os {
-  position: fixed;
-  inset: 0;
-  background: #0d0d0f;
-  border: none;
-  z-index: 1;
+.os-input::placeholder {
+  color: var(--text-3);
+}
+
+.os-reader-result {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+  overflow-y: auto;
+  user-select: text;
+}
+
+.os-reader-title {
   display: block;
+  font-size: 12.5px;
+  font-weight: 550;
+  margin-bottom: 4px;
 }
 
-/* ── Scrollbar ───────────────────────────────────────────── */
+.os-reader-text {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 11.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.os-reader-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 11.5px;
+}
+
+/* ── Activity ────────────────────────────────────────────── */
+
+.os-activity-panel {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.os-activity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.os-activity-item {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+
+.os-activity-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--text-3);
+  flex-shrink: 0;
+}
+
+.os-activity-item.kind-think .os-activity-dot,
+.os-activity-item.kind-garden .os-activity-dot,
+.os-activity-item.kind-user .os-activity-dot {
+  background: var(--accent);
+}
+
+.os-activity-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.os-activity-item time {
+  color: var(--text-3);
+  font-size: 10.5px;
+  flex-shrink: 0;
+}
+
+.os-activity-empty {
+  color: var(--text-3);
+  font-size: 11.5px;
+  list-style: none;
+}
+
+/* ── Scrollbars ──────────────────────────────────────────── */
 
 ::-webkit-scrollbar {
   width: 8px;
@@ -151,4 +319,13 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
